@@ -3,6 +3,10 @@ package tn.esprit.marketplace.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.marketplace.client.AdoptionClient;
+import tn.esprit.marketplace.client.VetCareClient;
+import tn.esprit.marketplace.dto.AnimalRecommendationResponse;
+import tn.esprit.marketplace.dto.ProductRecommendationResponse;
 import tn.esprit.marketplace.dto.ProductRequest;
 import tn.esprit.marketplace.dto.ProductResponse;
 import tn.esprit.marketplace.entity.Category;
@@ -15,7 +19,12 @@ import tn.esprit.marketplace.repository.CategoryRepository;
 import tn.esprit.marketplace.repository.ProductRepository;
 import tn.esprit.marketplace.repository.SellerRepository;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +34,8 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final SellerRepository sellerRepository;
     private final CategoryRepository categoryRepository;
+    private final AdoptionClient adoptionClient;
+    private final VetCareClient vetCareClient;
 
     public ProductResponse create(ProductRequest request) {
         Seller seller = sellerRepository.findById(request.sellerId())
@@ -60,6 +71,105 @@ public class ProductService {
     @Transactional(readOnly = true)
     public ProductResponse findById(Long id) {
         return toResponse(getEntity(id));
+    }
+
+    // M2 (Marketplace <-> Adoption + VetCare) : recommandations filtrees selon espece, allergies et vaccins
+    @Transactional(readOnly = true)
+    public AnimalRecommendationResponse recommendForAnimal(Long animalId, TargetAnimal explicitSpecies) {
+        Optional<AdoptionClient.AnnonceDto> annonce = adoptionClient.findAnnonceByAnimalId(String.valueOf(animalId));
+        TargetAnimal species = explicitSpecies != null
+                ? explicitSpecies
+                : annonce.map(a -> detectSpecies(a.description())).orElse(null);
+
+        Optional<VetCareClient.MedicalRecordDto> record = vetCareClient.getMedicalRecord(animalId);
+        VetCareClient.VaccinationStatusDto vaccination = vetCareClient.getVaccinationStatus(animalId);
+
+        String allergiesRaw = record.map(VetCareClient.MedicalRecordDto::allergies).orElse("");
+        String chronicRaw = record.map(VetCareClient.MedicalRecordDto::chronicConditions).orElse("");
+        List<String> allergenTokens = parseTokens(allergiesRaw);
+        List<String> overdueVaccines = vaccination.overdueVaccines() == null ? List.of() : vaccination.overdueVaccines();
+        boolean needsVaccineSupport = !vaccination.upToDate() || !overdueVaccines.isEmpty();
+
+        List<ProductRecommendationResponse> recommendations = new ArrayList<>();
+        for (Product product : productRepository.findAll()) {
+            if (!product.isAvailable()) {
+                continue;
+            }
+            String text = ((product.getName() == null ? "" : product.getName()) + " "
+                    + (product.getDescription() == null ? "" : product.getDescription())).toLowerCase(Locale.ROOT);
+
+            boolean containsAllergen = allergenTokens.stream().anyMatch(text::contains);
+            if (containsAllergen) {
+                continue;
+            }
+
+            int score = 10;
+            List<String> reasons = new ArrayList<>();
+
+            if (species != null && product.getTargetAnimal() == species) {
+                score += 30;
+                reasons.add("Adapte a l'espece (" + species + ")");
+            }
+            if (!allergenTokens.isEmpty()) {
+                score += 25;
+                reasons.add("Compatible hypoallergenique (sans : " + allergiesRaw + ")");
+            }
+            if (needsVaccineSupport && isHealthRelated(text, product.getCategory().getName())) {
+                score += 25;
+                String details = overdueVaccines.isEmpty() ? "rappel" : String.join(", ", overdueVaccines);
+                reasons.add("Recommande : vaccin a renouveler (" + details + ")");
+            }
+            if (!chronicRaw.isBlank() && isHealthRelated(text, product.getCategory().getName())) {
+                score += 15;
+                reasons.add("Soutien condition chronique (" + chronicRaw + ")");
+            }
+            if (reasons.isEmpty()) {
+                reasons.add("Disponible en stock");
+            }
+
+            recommendations.add(new ProductRecommendationResponse(toResponse(product), score, reasons));
+        }
+
+        recommendations.sort(Comparator.comparingInt(ProductRecommendationResponse::score).reversed());
+
+        return new AnimalRecommendationResponse(
+                animalId,
+                species,
+                allergiesRaw.isBlank() ? null : allergiesRaw,
+                vaccination.upToDate(),
+                overdueVaccines,
+                recommendations
+        );
+    }
+
+    private TargetAnimal detectSpecies(String description) {
+        if (description == null) {
+            return null;
+        }
+        String d = description.toLowerCase(Locale.ROOT);
+        if (d.contains("chien") || d.contains("dog")) return TargetAnimal.DOG;
+        if (d.contains("chat") || d.contains("cat")) return TargetAnimal.CAT;
+        if (d.contains("oiseau") || d.contains("bird")) return TargetAnimal.BIRD;
+        if (d.contains("poisson") || d.contains("fish")) return TargetAnimal.FISH;
+        if (d.contains("rongeur") || d.contains("lapin") || d.contains("rodent")) return TargetAnimal.RODENT;
+        return null;
+    }
+
+    private List<String> parseTokens(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(raw.toLowerCase(Locale.ROOT).split("[,;\\s]+"))
+                .map(String::trim)
+                .filter(s -> s.length() >= 3)
+                .toList();
+    }
+
+    private boolean isHealthRelated(String text, String categoryName) {
+        String combined = text + " " + (categoryName == null ? "" : categoryName.toLowerCase(Locale.ROOT));
+        return combined.contains("soin") || combined.contains("vitamine") || combined.contains("immun")
+                || combined.contains("sante") || combined.contains("santé") || combined.contains("care")
+                || combined.contains("health") || combined.contains("complement") || combined.contains("complément");
     }
 
     public ProductResponse update(Long id, ProductRequest request) {

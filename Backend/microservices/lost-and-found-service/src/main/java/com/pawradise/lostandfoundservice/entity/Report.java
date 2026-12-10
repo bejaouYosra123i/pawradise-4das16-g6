@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.enums.ClosureReason;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -52,6 +53,14 @@ public abstract class Report {
 
     private Long adoptionListingId;
 
+    private Long animalId;
+
+    @Enumerated(EnumType.STRING)
+    private ClosureReason closureReason;
+
+    @Column(length = 1000)
+    private String closureNote;
+
     @PrePersist
     protected void onCreate() {
         if (status == null) status = CaseStatus.OPEN;
@@ -73,5 +82,10 @@ public abstract class Report {
     @JsonProperty(value = "reportType", access = JsonProperty.Access.READ_ONLY)
     public String getReportType() {
         return (this instanceof LostReport) ? "LOST" : "FOUND";
+    }
+
+    @JsonProperty(value = "inAdoption", access = JsonProperty.Access.READ_ONLY)
+    public boolean isInAdoption() {
+        return adoptionListingId != null;
     }
 }

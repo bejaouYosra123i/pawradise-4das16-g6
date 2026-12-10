@@ -1,6 +1,8 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.dto.ClaimVerificationResult;
 import com.pawradise.lostandfoundservice.entity.OwnershipClaim;
+import com.pawradise.lostandfoundservice.service.ClaimVerificationService;
 import com.pawradise.lostandfoundservice.service.OwnershipClaimService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,9 +14,11 @@ import java.util.List;
 public class OwnershipClaimController {
 
     private final OwnershipClaimService service;
+    private final ClaimVerificationService verificationService;
 
-    public OwnershipClaimController(OwnershipClaimService service) {
+    public OwnershipClaimController(OwnershipClaimService service, ClaimVerificationService verificationService) {
         this.service = service;
+        this.verificationService = verificationService;
     }
 
     // POST /api/reports/{id}/claims -> 201, 400, 404, 409
@@ -43,6 +47,11 @@ public class OwnershipClaimController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    @PostMapping("/claims/{id}/verify")
+    public ClaimVerificationResult verify(@PathVariable Long id) {
+        return verificationService.verify(id);
     }
 
     @PutMapping("/claims/{id}/accept")

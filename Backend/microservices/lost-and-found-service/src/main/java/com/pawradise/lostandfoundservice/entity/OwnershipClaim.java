@@ -3,6 +3,7 @@ package com.pawradise.lostandfoundservice.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pawradise.lostandfoundservice.enums.ClaimStatus;
+import com.pawradise.lostandfoundservice.enums.VerificationDecision;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,6 +36,20 @@ public class OwnershipClaim {
     private ClaimStatus status = ClaimStatus.PENDING;
 
     private LocalDateTime createdAt;
+
+    private String declaredBloodType;
+    private String declaredAllergies;
+    private String declaredConditions;
+
+    private Double verificationScore;
+
+    @Enumerated(EnumType.STRING)
+    private VerificationDecision verificationDecision;
+
+    private LocalDateTime verifiedAt;
+
+    @Column(length = 1000)
+    private String verificationNotes;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "report_id")

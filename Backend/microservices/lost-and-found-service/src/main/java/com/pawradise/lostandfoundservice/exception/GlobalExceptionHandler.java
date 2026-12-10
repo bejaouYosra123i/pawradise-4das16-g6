@@ -1,5 +1,7 @@
 package com.pawradise.lostandfoundservice.exception;
 
+import feign.FeignException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -46,6 +48,26 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, String>> handleMissingParam(MissingServletRequestParameterException ex) {
         return error(HttpStatus.BAD_REQUEST, "Missing parameter '" + ex.getParameterName() + "'");
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleServiceUnavailable(ServiceUnavailableException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<Map<String, String>> handleFeignNotFound(FeignException.NotFound ex) {
+        return error(HttpStatus.NOT_FOUND, "Remote resource not found");
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<Map<String, String>> handleDecodeException(DecodeException ex) {
+        return error(HttpStatus.BAD_GATEWAY, "Invalid response from remote service");
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<Map<String, String>> handleFeignException(FeignException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Remote service unavailable");
     }
 
     private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {

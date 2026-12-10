@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.marketplace.dto.SellerRequest;
 import tn.esprit.marketplace.dto.SellerResponse;
+import tn.esprit.marketplace.entity.SellerNotification;
+import tn.esprit.marketplace.repository.SellerNotificationRepository;
 import tn.esprit.marketplace.service.SellerService;
 
 import java.util.List;
@@ -24,6 +26,7 @@ import java.util.List;
 public class SellerController {
 
     private final SellerService sellerService;
+    private final SellerNotificationRepository notificationRepository;
 
     @PostMapping
     public ResponseEntity<SellerResponse> create(@Valid @RequestBody SellerRequest request) {
@@ -53,6 +56,11 @@ public class SellerController {
     @PutMapping("/{id}/suspend")
     public SellerResponse suspend(@PathVariable Long id) {
         return sellerService.suspend(id);
+    }
+
+    @GetMapping("/{id}/notifications")
+    public List<SellerNotification> getNotifications(@PathVariable Long id) {
+        return notificationRepository.findBySellerIdOrderByCreatedAtDesc(id);
     }
 
     @DeleteMapping("/{id}")

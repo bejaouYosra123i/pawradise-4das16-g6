@@ -120,6 +120,9 @@ public class ReportService {
         if (newStatus == report.getStatus()) {
             throw new IllegalStateException("Report " + id + " is already " + newStatus);
         }
+        if (newStatus == CaseStatus.RECOVERED && report.getStatus() == CaseStatus.CLAIMED) {
+            throw new IllegalStateException("Use the handover endpoint to transition from CLAIMED to RECOVERED");
+        }
         if (newStatus == CaseStatus.CLOSED || newStatus == CaseStatus.RECOVERED) {
             report.close();               // sets closedAt
             report.setStatus(newStatus);  // keep RECOVERED if that was asked

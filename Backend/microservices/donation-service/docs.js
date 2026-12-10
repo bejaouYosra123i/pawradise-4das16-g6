@@ -48,6 +48,34 @@ module.exports = function registerDocs(app) {
             servers: [{ url: 'http://localhost:8888/donation' }],
             paths: Object.assign(
                 { '/health': { get: { tags: ['Monitoring'], summary: 'État du service', responses: { 200: { description: 'UP' } } } } },
+                {
+                    '/api/donations/campaigns/{id}/spend': {
+                        post: {
+                            tags: ['Fundraising Campaigns'],
+                            summary: 'Débiter le budget restant d\'une campagne active',
+                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+                            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'number' } }, required: ['amount'] } } } },
+                            responses: { 200: { description: 'Budget débité' }, 404: { description: 'Campagne introuvable' }, 409: { description: 'Campagne inactive, expirée ou budget insuffisant' } },
+                        },
+                    },
+                    '/api/donations/campaigns/{id}/refund': {
+                        post: {
+                            tags: ['Fundraising Campaigns'],
+                            summary: 'Rembourser le budget dépensé d\'une campagne (compensation)',
+                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+                            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'number' } }, required: ['amount'] } } } },
+                            responses: { 200: { description: 'Budget remboursé' }, 404: { description: 'Campagne introuvable' }, 409: { description: 'Montant invalide' } },
+                        },
+                    },
+                    '/api/donations/campaigns/{id}/report': {
+                        get: {
+                            tags: ['Fundraising Campaigns'],
+                            summary: 'Rapport consolidé (Campagne + Commandes Marketplace + Missions Animal Rescue)',
+                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+                            responses: { 200: { description: 'Rapport généré' }, 404: { description: 'Campagne introuvable' } },
+                        },
+                    },
+                },
                 ...resources.map(crudPaths)
             ),
         });

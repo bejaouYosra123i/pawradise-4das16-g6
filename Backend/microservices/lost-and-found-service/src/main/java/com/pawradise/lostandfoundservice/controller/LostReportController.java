@@ -1,7 +1,9 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.dto.UrgentLostReport;
 import com.pawradise.lostandfoundservice.entity.LostReport;
 import com.pawradise.lostandfoundservice.service.LostReportService;
+import com.pawradise.lostandfoundservice.service.MedicalPriorityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +14,11 @@ import java.util.List;
 public class LostReportController {
 
     private final LostReportService service;
+    private final MedicalPriorityService medicalPriorityService;
 
-    public LostReportController(LostReportService service) {
+    public LostReportController(LostReportService service, MedicalPriorityService medicalPriorityService) {
         this.service = service;
+        this.medicalPriorityService = medicalPriorityService;
     }
 
     @PostMapping
@@ -36,6 +40,16 @@ public class LostReportController {
     @PutMapping("/{id}")
     public LostReport update(@PathVariable Long id, @RequestBody LostReport report) {
         return service.update(id, report);
+    }
+
+    @PostMapping("/{id}/medical-check")
+    public LostReport medicalCheck(@PathVariable Long id) {
+        return medicalPriorityService.runCheck(id);
+    }
+
+    @GetMapping("/urgent")
+    public List<UrgentLostReport> urgent() {
+        return medicalPriorityService.findUrgent();
     }
 
     @DeleteMapping("/{id}")

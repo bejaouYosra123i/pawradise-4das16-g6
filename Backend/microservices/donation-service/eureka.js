@@ -1,5 +1,6 @@
 const { Eureka } = require('eureka-js-client');
 
+
 function registerWithEureka(port) {
   const urls = (process.env.EUREKA_URL || 'http://localhost:8761/eureka/')
     .split(',')

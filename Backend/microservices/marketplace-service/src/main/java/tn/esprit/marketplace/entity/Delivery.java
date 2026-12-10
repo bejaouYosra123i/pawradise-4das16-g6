@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import tn.esprit.marketplace.entity.enums.DeliveryPriority;
 import tn.esprit.marketplace.entity.enums.DeliveryStatus;
 
 import java.util.UUID;
@@ -32,6 +33,9 @@ public class Delivery {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DeliveryStatus status = DeliveryStatus.PREPARING;
+
+    @Enumerated(EnumType.STRING)
+    private DeliveryPriority priority = DeliveryPriority.NORMAL;
 
     @Column(nullable = false, unique = true)
     private String trackingNumber;

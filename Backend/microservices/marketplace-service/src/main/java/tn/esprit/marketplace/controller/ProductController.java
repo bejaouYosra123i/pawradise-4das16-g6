@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.marketplace.dto.AnimalRecommendationResponse;
 import tn.esprit.marketplace.dto.ProductRequest;
 import tn.esprit.marketplace.dto.ProductResponse;
 import tn.esprit.marketplace.entity.enums.TargetAnimal;
@@ -44,6 +45,13 @@ public class ProductController {
     @GetMapping("/{id}")
     public ProductResponse findById(@PathVariable Long id) {
         return productService.findById(id);
+    }
+
+    @GetMapping("/recommendations/{animalId}")
+    public AnimalRecommendationResponse recommendForAnimal(
+            @PathVariable Long animalId,
+            @RequestParam(required = false) TargetAnimal targetAnimal) {
+        return productService.recommendForAnimal(animalId, targetAnimal);
     }
 
     @PutMapping("/{id}")

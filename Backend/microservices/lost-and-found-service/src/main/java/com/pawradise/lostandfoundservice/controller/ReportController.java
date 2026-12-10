@@ -1,8 +1,14 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.dto.HandoverResult;
 import com.pawradise.lostandfoundservice.dto.NearbyReport;
 import com.pawradise.lostandfoundservice.entity.Report;
+import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.enums.HandoverDecision;
+import com.pawradise.lostandfoundservice.service.HandoverService;
 import com.pawradise.lostandfoundservice.service.ReportService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,9 +23,11 @@ import java.util.Map;
 public class ReportController {
 
     private final ReportService service;
+    private final HandoverService handoverService;
 
-    public ReportController(ReportService service) {
+    public ReportController(ReportService service, HandoverService handoverService) {
         this.service = service;
+        this.handoverService = handoverService;
     }
 
     @GetMapping
@@ -57,5 +65,14 @@ public class ReportController {
     @PutMapping("/{id}/status")
     public Report updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.updateStatus(id, body.get("status"));
+    }
+
+    @PutMapping("/{id}/handover")
+    public ResponseEntity<HandoverResult> handover(@PathVariable Long id) {
+        HandoverResult result = handoverService.evaluate(id);
+        if (result.decision() == HandoverDecision.BLOCKED) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+        }
+        return ResponseEntity.ok(result);
     }
 }

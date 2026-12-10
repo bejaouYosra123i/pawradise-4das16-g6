@@ -1,0 +1,31 @@
+package tn.esprit.adoption.client;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import tn.esprit.adoption.dto.ClaimDto;
+import tn.esprit.adoption.dto.ReportDto;
+
+import java.util.List;
+
+@FeignClient(
+        name = "lost-and-found-service",
+        dismiss404 = true,
+        fallbackFactory = LostAndFoundClientFallbackFactory.class
+)
+public interface LostAndFoundClient {
+
+    @GetMapping("/api/found-reports/{id}")
+    ReportDto getFoundReport(@PathVariable("id") Long id);
+
+    @PutMapping("/api/found-reports/{id}")
+    ReportDto updateFoundReport(@PathVariable("id") Long id, @RequestBody ReportDto report);
+
+    @GetMapping("/api/reports")
+    List<ReportDto> getAllReports();
+
+    @GetMapping("/api/reports/{reportId}/claims")
+    List<ClaimDto> getClaims(@PathVariable("reportId") Long reportId);
+}

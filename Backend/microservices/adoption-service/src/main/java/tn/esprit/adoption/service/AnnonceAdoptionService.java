@@ -3,6 +3,8 @@ package tn.esprit.adoption.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.adoption.dto.AnnonceDetailsDto;
+import tn.esprit.adoption.dto.ReportDto;
 import tn.esprit.adoption.entity.AnnonceAdoption;
 import tn.esprit.adoption.exception.ResourceNotFoundException;
 import tn.esprit.adoption.repository.AnnonceAdoptionRepository;
@@ -16,6 +18,7 @@ import java.util.List;
 public class AnnonceAdoptionService {
 
     private final AnnonceAdoptionRepository repository;
+    private final RapportResolver rapportResolver;
 
     @Transactional(readOnly = true)
     public List<AnnonceAdoption> findAll() {
@@ -31,6 +34,18 @@ public class AnnonceAdoptionService {
     public AnnonceAdoption findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Annonce introuvable : " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public AnnonceDetailsDto getDetails(Long id) {
+        AnnonceAdoption a = findById(id);
+        ReportDto rapport = rapportResolver.trouver(a);
+        String origine = rapport != null ? "LOST_AND_FOUND"
+                : (a.getIdAnimal() != null && a.getIdAnimal().startsWith("LF-")
+                   ? "LOST_AND_FOUND (indisponible)" : "REFUGE");
+        return new AnnonceDetailsDto(a.getId(), a.getIdAnimal(), a.getIdRefuge(),
+                a.getDescription(), a.getDateAnnonce(), a.isDisponible(),
+                a.getCandidatures().size(), rapport, origine);
     }
 
     public AnnonceAdoption create(AnnonceAdoption annonce) {
