@@ -12,4 +12,6 @@ public interface RescueTeamRepository extends JpaRepository<RescueTeam, Long> {
     List<RescueTeam> findByStatus(TeamStatus status);
 
     List<RescueTeam> findByType(TeamType type);
+
+    List<RescueTeam> findByStatusAndType(TeamStatus status, TeamType type);
 }

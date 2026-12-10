@@ -17,6 +17,8 @@ public record RescueRequestResponseDTO(
         UrgencyLevel urgencyLevel,
         Integer urgencyScore,
         RequestStatus status,
-        LocalDateTime reportedAt
+        LocalDateTime reportedAt,
+        Long sourceReportId,
+        String triageNotes
 ) {
 }

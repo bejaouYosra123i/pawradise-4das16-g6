@@ -38,7 +38,9 @@ public class RescueRequestMapper {
                 entity.getUrgencyLevel(),
                 entity.getUrgencyScore(),
                 entity.getStatus(),
-                entity.getReportedAt()
+                entity.getReportedAt(),
+                entity.getSourceReportId(),
+                entity.getTriageNotes()
         );
     }
 }

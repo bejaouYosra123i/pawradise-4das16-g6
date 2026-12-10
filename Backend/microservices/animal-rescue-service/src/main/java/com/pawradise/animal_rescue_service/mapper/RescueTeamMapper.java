@@ -19,6 +19,11 @@ public class RescueTeamMapper {
         team.setType(dto.type());
         team.setDescription(dto.description());
         team.setBaseZone(dto.baseZone());
+        if (dto.rating() != null) {
+            team.setRating(dto.rating());
+        } else if (team.getRating() == null) {
+            team.setRating(4.0);
+        }
     }
 
     public RescueTeamResponseDTO toResponse(RescueTeam team) {
@@ -29,6 +34,7 @@ public class RescueTeamMapper {
                 team.getStatus(),
                 team.getDescription(),
                 team.getBaseZone(),
+                team.getRating(),
                 team.isAvailable()
         );
     }

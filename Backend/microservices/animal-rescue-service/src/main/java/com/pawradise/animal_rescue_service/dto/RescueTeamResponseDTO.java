@@ -10,6 +10,7 @@ public record RescueTeamResponseDTO(
         TeamStatus status,
         String description,
         String baseZone,
+        Double rating,
         boolean available
 ) {
 }

@@ -25,6 +25,10 @@ public class ResourceRequirement {
     @Enumerated(EnumType.STRING)
     private ResourceStatus status = ResourceStatus.REQUESTED;
 
+    // References externes vers donation-service (pas de cle etrangere entre bases)
+    private String externalResourceId;
+    private String externalRequestId;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "mission_id")
     @JsonIgnore

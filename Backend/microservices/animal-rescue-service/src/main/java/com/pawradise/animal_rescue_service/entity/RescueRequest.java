@@ -50,6 +50,12 @@ public class RescueRequest {
 
     private LocalDateTime reportedAt;
 
+    // Reference externe vers un signalement de lost-and-found-service (pas de cle etrangere)
+    private Long sourceReportId;
+
+    @Column(length = 1000)
+    private String triageNotes;
+
     // Triage : calcule le score d'urgence à partir du niveau
     public void triage() {
         if (urgencyLevel == null) {
@@ -69,6 +75,8 @@ public class RescueRequest {
         if (this.status == null) {
             this.status = RequestStatus.PENDING;
         }
-        triage();
+        if (this.urgencyScore == null) {
+            triage();
+        }
     }
 }

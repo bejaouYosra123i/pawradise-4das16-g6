@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @LoadBalancerClients({
-        @LoadBalancerClient(name = "lost-and-found-service", configuration = RandomLoadBalancerConfig.class),
+        @LoadBalancerClient(name = "marketplace", configuration = RandomLoadBalancerConfig.class),
         @LoadBalancerClient(name = "animal-rescue-service",  configuration = WeightedLoadBalancerConfig.class)
 })
 public class LoadBalancerConfig {

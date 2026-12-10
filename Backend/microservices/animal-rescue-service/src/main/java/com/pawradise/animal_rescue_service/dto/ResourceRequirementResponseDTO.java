@@ -7,6 +7,8 @@ public record ResourceRequirementResponseDTO(
         String itemName,
         Integer quantity,
         ResourceStatus status,
-        Long missionId
+        Long missionId,
+        String externalResourceId,
+        String externalRequestId
 ) {
 }

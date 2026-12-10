@@ -28,7 +28,9 @@ public class ResourceRequirementMapper {
                 resource.getItemName(),
                 resource.getQuantity(),
                 resource.getStatus(),
-                resource.getMission().getId()
+                resource.getMission().getId(),
+                resource.getExternalResourceId(),
+                resource.getExternalRequestId()
         );
     }
 }

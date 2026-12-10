@@ -32,6 +32,9 @@ public class RescueTeam {
 
     private String baseZone;
 
+    // Note de qualite (0.0 a 5.0) pour choisir "le meilleur veterinaire / equipe"
+    private Double rating = 4.0;
+
     @Version
     private Long version;
 
