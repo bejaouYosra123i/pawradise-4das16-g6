@@ -1,5 +1,7 @@
 package com.pawradise.vetcare.services;
 
+import com.pawradise.vetcare.event.VaccinationEventPublisher;
+
 import com.pawradise.vetcare.dto.VaccinationRequest;
 import com.pawradise.vetcare.dto.VaccinationResponse;
 import com.pawradise.vetcare.dto.VaccinationStatusResponse;
@@ -22,6 +24,7 @@ public class VaccinationService {
 
     private final VaccinationRepository vaccinationRepo;
     private final MedicalRecordRepository recordRepo;
+    private final VaccinationEventPublisher publisher;
 
     @Transactional
     public VaccinationResponse add(VaccinationRequest r) {
@@ -34,7 +37,9 @@ public class VaccinationService {
         v.setBatchNumber(r.batchNumber());
         v.setAdministeredAt(r.administeredAt());
         v.setNextDueDate(r.nextDueDate());
-        return VaccinationResponse.from(vaccinationRepo.save(v));
+        Vaccination saved = vaccinationRepo.save(v);
+        publisher.publishAdded(saved);
+        return VaccinationResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
