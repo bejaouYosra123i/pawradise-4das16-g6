@@ -5,7 +5,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "donation-service")
+@FeignClient(name = "donation-service", fallbackFactory = DonationClientFallbackFactory.class)
 public interface DonationClient {
 
     @GetMapping("/api/donations/campaigns")

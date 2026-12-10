@@ -6,7 +6,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "animal-rescue-service")
+@FeignClient(name = "animal-rescue-service", fallbackFactory = AnimalRescueClientFallbackFactory.class)
 public interface AnimalRescueClient {
 
     @GetMapping("/api/rescue/requests/{id}")
