@@ -7,9 +7,13 @@ import com.pawradise.lostandfoundservice.entity.Report;
 import com.pawradise.lostandfoundservice.enums.CaseStatus;
 import com.pawradise.lostandfoundservice.enums.ClaimStatus;
 import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.feignClient.AdoptionClient;
 import com.pawradise.lostandfoundservice.repository.OwnershipClaimRepository;
 import com.pawradise.lostandfoundservice.repository.ReportRepository;
 import com.pawradise.lostandfoundservice.util.Coordinates;
+import com.pawradise.lostandfoundservice.dto.AnnonceAdoptionDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,12 +23,17 @@ import java.util.List;
 @Service
 public class OwnershipClaimService {
 
+    private static final Logger log = LoggerFactory.getLogger(OwnershipClaimService.class);
+
     private final OwnershipClaimRepository claims;
     private final ReportRepository reports;
+    private final AdoptionClient adoptionClient;
 
-    public OwnershipClaimService(OwnershipClaimRepository claims, ReportRepository reports) {
+    public OwnershipClaimService(OwnershipClaimRepository claims, ReportRepository reports,
+                                 AdoptionClient adoptionClient) {
         this.claims = claims;
         this.reports = reports;
+        this.adoptionClient = adoptionClient;
     }
 
     /**
@@ -64,6 +73,10 @@ public class OwnershipClaimService {
         data.setId(null);
         data.setStatus(ClaimStatus.PENDING);
         data.setCreatedAt(null);
+        data.setVerificationScore(null);
+        data.setVerificationDecision(null);
+        data.setVerifiedAt(null);
+        data.setVerificationNotes(null);
         data.setReport(report);
         return claims.save(data);
     }
@@ -87,11 +100,32 @@ public class OwnershipClaimService {
     public OwnershipClaim update(Long id, OwnershipClaim data) {
         OwnershipClaim existing = findById(id);
         existing.requirePending();
+
+        if (existing.getVerifiedAt() != null) {
+            boolean declaredChanged =
+                    !equalsNullSafe(data.getDeclaredBloodType(), existing.getDeclaredBloodType())
+                    || !equalsNullSafe(data.getDeclaredAllergies(), existing.getDeclaredAllergies())
+                    || !equalsNullSafe(data.getDeclaredConditions(), existing.getDeclaredConditions());
+            if (declaredChanged) {
+                throw new IllegalStateException("Cannot change declared fields after verification has run");
+            }
+        } else {
+            existing.setDeclaredBloodType(data.getDeclaredBloodType());
+            existing.setDeclaredAllergies(data.getDeclaredAllergies());
+            existing.setDeclaredConditions(data.getDeclaredConditions());
+        }
+
         Coordinates.validate(data.getLatitude(), data.getLongitude());
         existing.setMessage(data.getMessage());
         existing.setLatitude(data.getLatitude());
         existing.setLongitude(data.getLongitude());
         return claims.save(existing);
+    }
+
+    private static boolean equalsNullSafe(Object a, Object b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        return a.equals(b);
     }
 
     /** An ACCEPTED claim is part of the case history and cannot be deleted. */
@@ -113,7 +147,17 @@ public class OwnershipClaimService {
             throw new IllegalStateException("Report " + report.getId() + " is already " + report.getStatus());
         }
         claim.accept();
-        report.setStatus(CaseStatus.CLAIMED); // managed entity: saved automatically at commit
+        report.setStatus(CaseStatus.CLAIMED);
+
+        // Withdraw the adoption listing if one exists (dismiss404 returns null if already gone)
+        if (report.getAdoptionListingId() != null) {
+            AnnonceAdoptionDto closed = adoptionClient.cloturerAnnonce(report.getAdoptionListingId());
+            if (closed == null) {
+                log.info("Adoption listing {} already closed or not found", report.getAdoptionListingId());
+            }
+            // ServiceUnavailableException from fallback propagates as 503: accept fails so the
+            // animal cannot be both returned and adoptable
+        }
 
         for (OwnershipClaim other : claims.findByReport_IdAndStatus(report.getId(), ClaimStatus.PENDING)) {
             if (!other.getId().equals(claim.getId())) {

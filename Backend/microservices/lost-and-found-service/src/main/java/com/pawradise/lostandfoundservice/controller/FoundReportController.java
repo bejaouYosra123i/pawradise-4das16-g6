@@ -1,6 +1,8 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.dto.AdoptionTransferResult;
 import com.pawradise.lostandfoundservice.entity.FoundReport;
+import com.pawradise.lostandfoundservice.service.AdoptionTransferService;
 import com.pawradise.lostandfoundservice.service.FoundReportService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,9 +14,11 @@ import java.util.List;
 public class FoundReportController {
 
     private final FoundReportService service;
+    private final AdoptionTransferService adoptionTransferService;
 
-    public FoundReportController(FoundReportService service) {
+    public FoundReportController(FoundReportService service, AdoptionTransferService adoptionTransferService) {
         this.service = service;
+        this.adoptionTransferService = adoptionTransferService;
     }
 
     @PostMapping
@@ -38,7 +42,11 @@ public class FoundReportController {
         return service.update(id, report);
     }
 
-    // POST /api/found-reports/{id}/rescue -> 200, 404, 409 (not injured / already requested)
+    @PostMapping("/{id}/transfer-to-adoption")
+    public AdoptionTransferResult transferToAdoption(@PathVariable Long id) {
+        return adoptionTransferService.transfer(id);
+    }
+
     @PostMapping("/{id}/rescue")
     public FoundReport requestRescue(@PathVariable Long id) {
         return service.requestRescue(id);

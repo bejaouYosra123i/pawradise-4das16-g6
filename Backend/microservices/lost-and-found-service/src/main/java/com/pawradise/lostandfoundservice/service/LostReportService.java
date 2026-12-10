@@ -14,10 +14,13 @@ public class LostReportService {
 
     private final LostReportRepository repository;
     private final ReportCleanup cleanup;
+    private final MedicalPriorityService medicalPriorityService;
 
-    public LostReportService(LostReportRepository repository, ReportCleanup cleanup) {
+    public LostReportService(LostReportRepository repository, ReportCleanup cleanup,
+                             MedicalPriorityService medicalPriorityService) {
         this.repository = repository;
         this.cleanup = cleanup;
+        this.medicalPriorityService = medicalPriorityService;
     }
 
     @Transactional
@@ -27,7 +30,15 @@ public class LostReportService {
         report.setStatus(null);    // always starts OPEN (see Report.onCreate)
         report.setOpenedAt(null);
         report.setClosedAt(null);
-        return repository.save(report);
+        report.setMedicalPriority(null);
+        report.setMedicalCheck(null);
+        report.setMedicalAlert(null);
+        report.setCriticalWindowHours(null);
+        report.setMedicalDeadline(null);
+        report.setLastHotzoneAlertAt(null);
+        LostReport saved = repository.save(report);
+        // S1: always evaluated; without animalId the result is NOT_IDENTIFIED
+        return medicalPriorityService.evaluate(saved);
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +68,14 @@ public class LostReportService {
         existing.setCity(data.getCity());
         existing.setLatitude(data.getLatitude());
         existing.setLongitude(data.getLongitude());
-        return repository.save(existing);
+        boolean animalIdChanged = data.getAnimalId() != null
+                && !data.getAnimalId().equals(existing.getAnimalId());
+        existing.setAnimalId(data.getAnimalId());
+        LostReport saved = repository.save(existing);
+        if (animalIdChanged) {
+            medicalPriorityService.evaluate(saved);
+        }
+        return saved;
     }
 
     @Transactional
