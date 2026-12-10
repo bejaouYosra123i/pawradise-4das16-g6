@@ -17,7 +17,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -74,8 +73,7 @@ public class TreatmentEstimateService {
     private BigDecimal availableFunds(String shelterId) {
         try {
             return donation.campaigns("ACTIVE", shelterId).items().stream()
-                    .map(CampaignDto::currentAmount)
-                    .filter(Objects::nonNull)
+                    .map(CampaignDto::remainingBudget)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         } catch (FeignException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,

@@ -1,12 +1,12 @@
 package com.pawradise.vetcare.services;
 
-import com.pawradise.vetcare.event.VaccinationEventPublisher;
-
 import com.pawradise.vetcare.dto.VaccinationRequest;
 import com.pawradise.vetcare.dto.VaccinationResponse;
 import com.pawradise.vetcare.dto.VaccinationStatusResponse;
 import com.pawradise.vetcare.entities.MedicalRecord;
 import com.pawradise.vetcare.entities.Vaccination;
+import com.pawradise.vetcare.event.VaccinationEventPublisher;
+import com.pawradise.vetcare.exceptions.ConflictException;
 import com.pawradise.vetcare.exceptions.ResourceNotFoundException;
 import com.pawradise.vetcare.repositories.MedicalRecordRepository;
 import com.pawradise.vetcare.repositories.VaccinationRepository;
@@ -28,11 +28,26 @@ public class VaccinationService {
 
     @Transactional
     public VaccinationResponse add(VaccinationRequest r) {
+        if (r.administeredAt().isAfter(LocalDate.now())) {
+            throw new ConflictException("Administration date cannot be in the future");
+        }
+        if (r.nextDueDate() != null && !r.nextDueDate().isAfter(r.administeredAt())) {
+            throw new ConflictException("Next due date must be after administration date");
+        }
+
+        String vaccineName = r.vaccineName().trim();
         MedicalRecord record = recordRepo.findByAnimalId(r.animalId())
                 .orElseThrow(() -> new ResourceNotFoundException("No medical record for animal " + r.animalId()));
+
+        if (vaccinationRepo.existsByMedicalRecordAnimalIdAndVaccineNameIgnoreCaseAndAdministeredAt(
+                r.animalId(), vaccineName, r.administeredAt())) {
+            throw new ConflictException("Vaccination '" + vaccineName
+                    + "' already recorded for animal " + r.animalId() + " on " + r.administeredAt());
+        }
+
         Vaccination v = new Vaccination();
         v.setMedicalRecord(record);
-        v.setVaccineName(r.vaccineName());
+        v.setVaccineName(vaccineName);
         v.setVaccineType(r.vaccineType());
         v.setBatchNumber(r.batchNumber());
         v.setAdministeredAt(r.administeredAt());

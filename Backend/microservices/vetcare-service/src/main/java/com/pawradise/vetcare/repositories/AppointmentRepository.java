@@ -12,5 +12,5 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     boolean existsByAnimalIdAndDateTimeBetweenAndStatusNot(
             Long animalId, LocalDateTime from, LocalDateTime to, AppointmentStatus status);
 
-    boolean existsByRescueMissionId(Long rescueMissionId);
+    boolean existsByRescueMissionIdAndStatusNot(Long rescueMissionId, AppointmentStatus status);
 }

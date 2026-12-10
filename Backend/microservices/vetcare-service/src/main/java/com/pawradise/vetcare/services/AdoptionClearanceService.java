@@ -70,6 +70,7 @@ public class AdoptionClearanceService {
         }
 
         Optional<Long> missionId = appointments.stream()
+                .filter(a -> a.getStatus() != AppointmentStatus.CANCELLED)
                 .map(Appointment::getRescueMissionId)
                 .filter(id -> id != null)
                 .findFirst();

@@ -14,7 +14,7 @@ public class VaccineReminderController {
 
     /** Manual trigger, handy for demos (the real job runs daily at 08:00) */
     @PostMapping("/run")
-    public Map<String, Integer> run() {
-        return Map.of("remindersPublished", service.publishReminders());
+    public Map<String, Integer> run(@RequestParam(defaultValue = "false") boolean force) {
+        return Map.of("remindersPublished", service.publishReminders(force));
     }
 }

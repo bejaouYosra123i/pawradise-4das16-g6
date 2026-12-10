@@ -38,8 +38,11 @@ public class PostRescueCareService {
         if ("ANIMAL_NOT_FOUND".equals(mission.outcome())) {
             throw new ConflictException("Mission " + missionId + " found no animal: nothing to treat");
         }
-        if (appointmentRepo.existsByRescueMissionId(missionId)) {
+        if (appointmentRepo.existsByRescueMissionIdAndStatusNot(missionId, AppointmentStatus.CANCELLED)) {
             throw new ConflictException("Care already scheduled for mission " + missionId);
+        }
+        if (mission.requestId() == null) {
+            throw new ConflictException("Mission " + missionId + " is not linked to a rescue request");
         }
 
         RescueRequestDto req = fetchRequest(mission.requestId());
