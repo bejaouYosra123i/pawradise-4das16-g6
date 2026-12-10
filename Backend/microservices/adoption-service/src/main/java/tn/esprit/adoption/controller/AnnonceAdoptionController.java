@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.adoption.dto.AnnonceDetailsDto;
 import tn.esprit.adoption.entity.AnnonceAdoption;
 import tn.esprit.adoption.service.AnnonceAdoptionService;
 
@@ -25,6 +26,11 @@ public class AnnonceAdoptionController {
     @GetMapping("/{id}")
     public AnnonceAdoption getById(@PathVariable Long id) {
         return service.findById(id);
+    }
+
+    @GetMapping("/{id}/details")
+    public AnnonceDetailsDto details(@PathVariable Long id) {
+        return service.getDetails(id);
     }
 
     @PostMapping
