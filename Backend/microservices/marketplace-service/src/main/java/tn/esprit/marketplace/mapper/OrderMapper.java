@@ -20,10 +20,12 @@ public class OrderMapper {
                         i.getUnitPrice(), i.getQuantity(), i.getSubtotal()))
                 .toList();
         return new OrderResponse(
-                o.getId(), o.getUserId(), o.getStatus(), o.getTotalAmount(), o.getShippingAddress(),
+                o.getId(), o.getUserId(), o.getStatus(), o.getOrderType(),
+                o.getDiscountAmount(), o.getTotalAmount(), o.getShippingAddress(),
                 o.getCreatedAt(), items,
                 o.getPayment() == null ? null : o.getPayment().getStatus(),
-                o.getDelivery() == null ? null : o.getDelivery().getTrackingNumber());
+                o.getDelivery() == null ? null : o.getDelivery().getTrackingNumber(),
+                o.getAdoptionId(), o.getCampaignId(), o.getRescueMissionId());
     }
 
     public PaymentResponse toPaymentResponse(Payment p) {
@@ -33,6 +35,6 @@ public class OrderMapper {
 
     public DeliveryResponse toDeliveryResponse(Delivery d) {
         return new DeliveryResponse(d.getId(), d.getOrder().getId(), d.getStatus(),
-                d.getTrackingNumber(), d.getAddress());
+                d.getPriority(), d.getTrackingNumber(), d.getAddress());
     }
 }

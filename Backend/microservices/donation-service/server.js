@@ -3,6 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const { registerWithEureka } = require('./eureka');
+const { startRabbitMQ } = require('./rabbitmq');
 const registerRoutes = require('./routes');
 const registerDocs = require('./docs');
 const errorHandler = require('./middleware/errorHandler');
@@ -31,6 +32,7 @@ mongoose.connect(process.env.MONGO_URI)
     app.listen(PORT, () => {
       console.log(`donation-service démarré sur le port ${PORT}`);
       registerWithEureka(PORT);
+      startRabbitMQ();
     });
   })
   .catch((err) => {

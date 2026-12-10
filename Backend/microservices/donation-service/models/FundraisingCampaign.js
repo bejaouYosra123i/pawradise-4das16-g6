@@ -5,6 +5,7 @@ const schema = new mongoose.Schema({
   description: { type: String, trim: true },
   goalAmount: { type: Number, required: true, min: 1 },
   currentAmount: { type: Number, default: 0, min: 0 },
+  spentAmount: { type: Number, default: 0, min: 0 },
   currency: { type: String, default: 'TND' },
   startDate: { type: Date, required: true },
   endDate: {

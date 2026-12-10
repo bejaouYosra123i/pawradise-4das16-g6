@@ -53,4 +53,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
         return build(HttpStatus.CONFLICT, "Operation impossible : doublon ou donnees liees a d'autres elements");
     }
+
+    @ExceptionHandler(ExternalServiceException.class)
+    public ResponseEntity<ApiError> externalUnavailable(ExternalServiceException e) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
 }
