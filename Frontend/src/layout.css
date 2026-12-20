@@ -1,0 +1,81 @@
+:root {
+  --page-width: 1800px;
+  --page-padding: 32px;
+  --layer-base: 0;
+  --layer-raised: 2;
+  --layer-sticky: 20;
+  --layer-navbar: 30;
+  --layer-popover: 40;
+  --layer-backdrop: 100;
+  --layer-modal: 110;
+  --layer-dialog-popover: 120;
+  --layer-toast: 200;
+}
+.app { width: 100%; max-width: none; margin: 0; padding: 0; }
+.navbar-shell { position: sticky; top: 0; z-index: var(--layer-navbar); background: #eef2f7; padding: 12px var(--page-padding); }
+.app .navbar { position: relative; max-width: calc(var(--page-width) - 2 * var(--page-padding)); margin-inline: auto; }
+.page-container { width: 100%; max-width: var(--page-width); margin-inline: auto; padding: 0 var(--page-padding) 24px; }
+.lost-found-page .compact-card:has(.card-menu-popover) { z-index: var(--layer-base); }
+.app .hero { min-height: clamp(445px, 34vw, 640px); }
+.app .hero-picture { width: 100%; height: auto; max-height: 540px; object-fit: contain; }
+@media (min-width: 1024px) {
+  .app .services { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+@media (max-width: 700px) {
+  :root { --page-padding: 16px; }
+  .navbar-shell { padding-block: 8px; }
+  .page-container { padding-bottom: 16px; }
+  .app .hero { min-height: 0; }
+}
+.overlay-backdrop {
+  position: fixed; inset: 0; z-index: var(--layer-backdrop);
+  display: grid; place-items: center; padding: 16px; background: #17283b80;
+}
+.overlay-panel {
+  position: relative; z-index: var(--layer-modal); width: min(720px,100%);
+  max-height: 90vh; max-height: 90dvh; min-height: 0; display: flex; flex-direction: column;
+  overflow: hidden; border: 1px solid var(--border); border-radius: 20px;
+  background: white; box-shadow: 0 18px 60px #17283b40; outline: none;
+}
+.dialog-header, .dialog-actions {
+  display: flex; align-items: center; gap: 12px; padding: 18px 22px; flex: 0 0 auto;
+}
+.dialog-header { justify-content: space-between; border-bottom: 1px solid var(--border); }
+.dialog-header h2 { margin: 0; font-size: 22px; }
+.dialog-close { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: white; color: var(--text); font-size: 22px; }
+.dialog-content { padding: 20px 22px; overflow: auto; min-height: 0; }
+.dialog-content:has(.report-wizard) { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.confirm-layer .overlay-panel { width: min(440px,100%); }
+.dialog-actions { justify-content: flex-end; border-top: 1px solid var(--border); }
+.btn.danger { background: #b42318; border-color: #b42318; color: white; }
+.report-wizard { display: flex; flex-direction: column; min-height: 0; }
+.wizard-content { overflow: auto; min-height: 0; padding: 20px 22px; }
+.wizard-actions { margin: 0; padding: 14px 22px; border-top: 1px solid var(--border); flex: 0 0 auto; }
+.wizard-advanced { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.wizard-advanced summary { cursor: pointer; font-weight: 650; }
+.wizard-advanced .form-field { margin-top: 12px; }
+.report-wizard .species-picker-2 { grid-template-columns: repeat(2,minmax(0,130px)); }
+.report-wizard .species-note { grid-column: 1 / -1; margin: 0; }
+.portal-popover {
+  position: absolute; z-index: var(--layer-popover); right: auto; bottom: auto;
+  display: grid; gap: 2px; max-height: calc(100vh - 16px); overflow: auto;
+}
+.overlay-panel .portal-popover, .portal-popover.dialog-popover { z-index: var(--layer-dialog-popover); }
+.portal-popover.filter-options, .portal-popover.card-menu-popover { position: absolute; }
+.portal-popover.card-menu-popover > div { display: grid; }
+.portal-popover.breed-options { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 5px; min-width: 210px; box-shadow: var(--shadow); }
+.breed-options button { border: 0; background: white; color: var(--text); padding: 9px 12px; text-align: left; border-radius: 8px; }
+.breed-options button:hover, .breed-options .active-option { background: #fff2e8; color: var(--orange-dark); }
+.sheet-layer { align-items: end; padding: 0; }
+.sheet-layer .overlay-panel { width: min(480px,100%); max-height: 90dvh; border-radius: 20px 20px 0 0; overflow: auto; }
+.sheet-layer .filter-sheet { display: grid; gap: 16px; width: 100%; padding: 20px 16px max(20px,env(safe-area-inset-bottom)); }
+.toast { z-index: var(--layer-toast); top: 100px; bottom: auto; }
+.detail-state { margin: 24px 0; }
+.detail-actions-menu { position: absolute; top: 14px; right: 14px; z-index: var(--layer-raised); }
+.detail-hero-photo .save-heart { top: 14px; right: 54px; }
+.detail-actions-menu .card-menu-trigger { width: 32px; height: 32px; background: white; border-radius: 50%; }
+.card-title-row h2 a:focus-visible, .overlay-panel :focus-visible, .portal-popover :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .toast { top: 88px; right: 16px; }
+  .dialog-header, .dialog-content, .dialog-actions, .wizard-content, .wizard-actions { padding-left: 16px; padding-right: 16px; }
+}

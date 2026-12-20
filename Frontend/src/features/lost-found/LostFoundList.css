@@ -1,0 +1,102 @@
+/* Lost & Found list */
+.lost-found-page { margin: 24px 0; }
+.lost-found-page .module-head { margin: 0 0 20px; align-items: flex-end; }
+.lost-found-page .module-head h1 { margin: 5px 0 4px; }
+.lost-found-page .module-head p { margin: 0; }
+.lost-found-page .filter-bar { background: white; border: 1px solid #e0e6ee; border-radius: 20px; box-shadow: 0 8px 25px rgba(35,54,79,.09); padding: 20px; display: grid; gap: 16px; }
+.filter-top, .filter-controls, .filter-bottom, .desktop-filter-controls, .filter-species, .active-filters { display: flex; align-items: center; gap: 12px; }
+.filter-top, .filter-bottom { justify-content: space-between; }
+.filter-top { padding-bottom: 16px; border-bottom: 1px solid #e0e6ee; }
+.filter-segmented { display: inline-flex; align-items: center; gap: 3px; padding: 4px; background: #f3f5f9; border-radius: 99px; }
+.filter-segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 15px; border: 0; border-radius: 99px; background: transparent; color: #435064; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.filter-segmented button[aria-selected=true] { background: white; color: #b94500; box-shadow: 0 2px 7px #23364f20; }
+.filter-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #e5eaf1; color: #435064; font-size: 11px; font-weight: 700; }
+.filter-segmented button[aria-selected=true] .filter-count { background: #ffeadb; color: #b94500; }
+.filter-view .filter-segmented button { height: 36px; }
+.filter-icon { width: 19px; height: 19px; flex: 0 0 auto; }
+.filter-search { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 260px; height: 44px; padding: 0 13px; color: #64748b; background: white; border: 1px solid #d5deea; border-radius: 14px; }
+.filter-search:focus-within { border-color: #ed6200; box-shadow: 0 0 0 3px #ed62002b; }
+.filter-search input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: #361b17; font-size: 14px; }
+.filter-search input:focus-visible { outline: none; }
+.filter-search button, .clear-filters { border: 0; background: transparent; color: #b94500; padding: 4px; display: inline-flex; align-items: center; }
+.filter-pill, .filter-control, .card-details { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #d5deea; border-radius: 99px; background: white; color: #435064; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.filter-pill, .filter-control { height: 44px; padding: 0 15px; }
+.filter-pill[aria-pressed=true], .filter-control:hover, .filter-pill:hover { border-color: #ed6200; color: #b94500; background: #fff2e8; }
+.filter-pill[aria-pressed=true]:has(.filter-icon) { background: #ed6200; color: white; }
+.filter-dropdown, .compact-menu { position: relative; }
+.filter-prefix { color: #64748b; font-weight: 500; }
+.filter-options, .card-menu-popover { position: absolute; z-index: var(--layer-popover); display: grid; gap: 2px; padding: 6px; background: white; border: 1px solid #e0e6ee; border-radius: 13px; box-shadow: 0 8px 25px rgba(35,54,79,.16); }
+.filter-options { top: calc(100% + 6px); left: 0; min-width: 155px; }
+.filter-options button, .card-menu-popover button { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 0; border-radius: 8px; background: white; color: #435064; text-align: left; padding: 9px 11px; font-size: 14px; }
+.filter-options button:hover, .filter-options button[aria-selected=true], .card-menu-popover button:hover { background: #fff2e8; color: #b94500; }
+.lost-found-page button:focus-visible, .lost-found-page .compact-card:focus-visible { outline: 3px solid #ed6200; outline-offset: 2px; }
+.filter-bottom { min-height: 20px; color: #64748b; font-size: 13px; }
+.active-filters { flex-wrap: wrap; gap: 7px; }
+.active-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #ffd5b8; background: #fff2e8; color: #b94500; padding: 3px 8px; border-radius: 99px; font-size: 12px; }
+.active-chip .filter-icon { width: 14px; height: 14px; }
+.clear-filters { font-size: 13px; font-weight: 650; }
+.filter-result-count { margin-left: auto; white-space: nowrap; }
+.filter-message { margin: 0; font-size: 13px; color: #9c351d; }
+.mobile-filter-button, .filter-sheet-backdrop { display: none; }
+.filter-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: filter-spin .7s linear infinite; }
+@keyframes filter-spin { to { transform: rotate(360deg); } }
+.lost-found-page .report-grid { --columns: 1; --column-gaps: 0px; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,max(250px,calc((100% - var(--column-gaps)) / var(--columns)))),1fr)); gap: 18px; align-items: start; margin: 20px 0 24px; }
+.lost-found-page .compact-card { display: block; overflow: visible; height: auto; min-height: 0; border: 1px solid #e0e6ee; border-radius: 20px; background: white; position: relative; }
+.lost-found-page .compact-card.urgent-card { border: 1.5px solid #df8a82; }
+.lost-found-page .compact-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(35,54,79,.14); }
+.lost-found-page .compact-card:has(.card-menu-popover) { z-index: var(--layer-base); }
+.lost-found-page .compact-card .pet-photo { width: 100%; height: auto; min-height: 0; max-height: 160px; aspect-ratio: 16/10; border-radius: 19px 19px 0 0; overflow: hidden; }
+.compact-card .species-art { font-size: 80px; line-height: 1; }
+.compact-card .type-pill { top: 10px; left: 10px; height: 24px; display: inline-flex; align-items: center; padding: 0 10px; font-size: 11px; }
+.compact-card .save-heart { top: 9px; right: 9px; width: 32px; height: 32px; padding: 0; font-size: 21px; line-height: 1; }
+.card-urgent { position: absolute; left: 10px; bottom: 9px; border-radius: 99px; background: #b52c2c; color: white; padding: 4px 9px; font-size: 11px; font-weight: 700; }
+.lost-found-page .compact-card .pet-card-body { display: grid; gap: 7px; padding: 14px 15px 15px; }
+.card-title-row, .card-meta, .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.compact-card .card-title-row h2 { min-width: 0; margin: 0; color: #361b17; font-size: 18px; line-height: 1.3; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-menu-trigger { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: #f3f5f9; color: #435064; font-weight: 800; }
+.card-menu-popover { right: 0; top: calc(100% + 5px); min-width: 115px; }
+.card-meta { font-size: 13px; color: #64748b; }
+.card-meta > span { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-meta .filter-icon { width: 14px; height: 14px; }
+.card-meta time { flex: 0 0 auto; font-size: 12px; }
+.card-info-chips { display: flex; gap: 4px; min-width: 0; }
+.card-info-chips span { display: inline-block; align-content: center; min-width: 0; min-height: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; border-radius: 99px; background: #edf2fa; color: #435064; font-size: 12px; }
+.card-info-chips span:nth-child(2) { background: #f4edf9; }
+.card-info-chips span:nth-child(3) { background: #fff1e5; }
+.compact-card .card-description { margin: 0; color: #435064; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-deadline { justify-self: start; border-radius: 99px; background: #fce8e6; color: #a62929; padding: 3px 8px; font-size: 11px; font-weight: 650; }
+.card-footer { margin-top: 2px; }
+.card-footer-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.card-details { height: 36px; padding: 0 9px; color: #b94500; border-color: #ed6200; font-size: 12px; }
+.card-details:hover { background: #fff2e8; }
+.lost-found-page .skeleton-card { height: 320px; }
+.lost-found-page .pagination-bar { justify-content: center; }
+@media (min-width: 620px) { .lost-found-page .report-grid { --columns: 2; --column-gaps: 18px; } }
+@media (min-width: 950px) { .lost-found-page .report-grid { --columns: 3; --column-gaps: 36px; } }
+@media (min-width: 1300px) { .lost-found-page .report-grid { --columns: 4; --column-gaps: 54px; } }
+@media (min-width: 1700px) { .lost-found-page .report-grid { --columns: 5; --column-gaps: 72px; } }
+@media (max-width: 1100px) {
+  .filter-controls { flex-wrap: wrap; }
+  .filter-search { flex: 1 0 100%; }
+  .desktop-filter-controls { flex-wrap: wrap; }
+}
+@media (max-width: 700px) {
+  .lost-found-page .module-head { align-items: flex-start; }
+  .lost-found-page .filter-bar { padding: 12px; gap: 8px; border-radius: 16px; }
+  .filter-top, .desktop-filter-controls, .active-filters { display: none; }
+  .filter-controls { flex-wrap: nowrap; gap: 8px; }
+  .filter-search { min-width: 0; flex: 1 1 auto; padding: 0 9px; }
+  .mobile-filter-button { display: inline-flex; padding: 0 10px; }
+  .filter-sheet-backdrop { position: fixed; inset: 0; z-index: var(--layer-backdrop); background: #17283b80; display: flex; align-items: flex-end; }
+  .filter-sheet { width: 100%; max-height: 85vh; overflow: auto; border-radius: 20px 20px 0 0; background: white; padding: 20px 16px max(20px,env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+  .filter-sheet header { display: flex; align-items: center; justify-content: space-between; }
+  .filter-sheet h2 { margin: 0; font-size: 20px; }
+  .sheet-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 12px; }
+  .sheet-controls .filter-species, .sheet-controls > .filter-pill { grid-column: 1 / -1; }
+  .sheet-controls .filter-control { width: 100%; }
+  .sheet-controls > .filter-pill { justify-self: start; }
+  .filter-sheet .filter-segmented { justify-self: start; }
+  .filter-sheet .filter-options { position: static; margin-top: 6px; min-width: 0; width: 100%; }
+  .filter-sheet button:focus-visible { outline: 3px solid #ed6200; outline-offset: 2px; }
+  .filter-result-count { font-size: 12px; }
+}
