@@ -51,7 +51,7 @@ DTOs et enums dans `animal_rescue_service.dto`/`enums`. Pas de multipart ni de p
 
 ## Adoption
 
-Base `/adoption`; annonce `AnnonceAdoption`, candidature DTO/entité; `@Valid` sur création/mise à jour.
+Base `/adoption`; annonce `AnnonceAdoption`, candidature `Candidature`; `@Valid` sur créations annonce/candidature et mise à jour annonce. Champs: annonce `{id,idAnimal,idRefuge,description,dateAnnonce,disponible}`; `idAnimal`/`idRefuge` `@NotBlank`, description nullable max colonne 2000, date `LocalDate`, disponible booléen vrai par défaut. Le JSON ignore `candidatures`. Candidature `{id,idCandidat,message,dateDepot,statut}`; `idCandidat` `@NotBlank`, message nullable max 2000, date fixée par service, statut initial imposé `EN_ATTENTE`. Enum `EN_ATTENTE | EN_EXAMEN | APPROUVEE | REFUSEE | ANNULEE`. Les relations sont `@JsonIgnore`.
 
 | Méthode | Chemin | Entrée / sortie |
 |---|---|---|
@@ -63,7 +63,7 @@ Base `/adoption`; annonce `AnnonceAdoption`, candidature DTO/entité; `@Valid` s
 | GET | `/api/candidatures`, `/api/annonces/{annonceId}/candidatures`, `/api/candidatures/{id}` | candidatures |
 | PUT/PATCH/DELETE | `/api/candidatures/{id}`, `/{id}/statut`, `/{id}` | modification/statut/suppression |
 
-Champs exacts portés par `AnnonceAdoption` et les DTO de candidature; pas de fichiers ni pagination observés. Auth absente.
+Le détail annonce ajoute `nombreCandidatures` (long), `rapportLostAndFound` (ReportDto nullable) et `origine`. Transition acceptée: `EN_ATTENTE → EN_EXAMEN|ANNULEE`, `EN_EXAMEN → APPROUVEE|REFUSEE|ANNULEE`; le reste répond conflit 409. L’approbation ferme l’annonce et peut fermer le rapport Lost & Found et refuser les autres candidatures actives. Pas de fichiers ni pagination. Auth absente. Comme le gateway était inaccessible lors de Phase 2, les échantillons réels sont bloqués; formes définies dans [`VERIFICATION.md`](VERIFICATION.md).
 
 ## VetCare
 
