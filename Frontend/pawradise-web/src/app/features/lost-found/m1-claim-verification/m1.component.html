@@ -1,0 +1,108 @@
+<h2>M1. Ownership Claim Verification</h2>
+<p class="scenario-desc">An ownership claim is scored by cross-checking Adoption records and VetCare medical data. The real owner scores higher thanks to matching blood type, allergies and an approved adoption.</p>
+<div class="chips-row">
+  <span class="chip chip-adoption">Adoption</span>
+  <span class="chip chip-vetcare">VetCare</span>
+</div>
+
+<!-- Setup -->
+<div class="section-box">
+  <h3>1. Prepare demo data</h3>
+  <div class="form-group">
+    <label>Animal ID</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="number" [(ngModel)]="animalId" style="max-width:200px" />
+      <button class="btn btn-sm btn-teal" (click)="newAnimalId()">New</button>
+    </div>
+  </div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Creates: VetCare record (B+, pollen, epilepsy) → Adoption annonce → candidature → EN_EXAMEN → APPROUVEE → found report</p>
+  <button class="btn btn-orange" (click)="runSetup()">Run Setup (6 steps)</button>
+  @if (setupSteps().length) {
+    <app-step-list [steps]="setupSteps()" />
+  }
+</div>
+
+<!-- Claims -->
+@if (foundReportId(); as rid) {
+  <div class="section-box">
+    <h3>2. Submit and verify claims</h3>
+    <p class="tip">&#128161; Tip: verify the stranger first. Accepting the owner auto-rejects other pending claims.</p>
+    <span class="id-label">Found Report #{{ rid }}</span>
+
+    <div class="row" style="margin-top:12px">
+      <!-- Stranger card -->
+      <div class="col">
+        <div class="card claim-card">
+          <h4>Stranger</h4>
+          <div class="form-group"><label>Claimant ID</label><input [(ngModel)]="stranger.claimantId" /></div>
+          <div class="form-group"><label>Blood Type</label><input [(ngModel)]="stranger.declaredBloodType" /></div>
+          <div class="form-group"><label>Allergies</label><input [(ngModel)]="stranger.declaredAllergies" /></div>
+          <div class="form-group"><label>Conditions</label><input [(ngModel)]="stranger.declaredConditions" /></div>
+          <div class="form-group"><label>Evidence</label><input [(ngModel)]="stranger.evidenceType" /></div>
+          <div class="claim-actions">
+            <button class="btn btn-sm btn-orange" (click)="submitClaim(stranger)" [disabled]="stranger.loading || !!stranger.claimId">Submit claim</button>
+            @if (stranger.claimId) {
+              <span class="id-label">Claim #{{ stranger.claimId }}</span>
+              <button class="btn btn-sm btn-teal" (click)="verifyClaim(stranger)" [disabled]="stranger.loading || !!stranger.result">Verify</button>
+            }
+          </div>
+          @if (stranger.error; as e) { <div class="error-card">{{ e.status }} — {{ e.message }}</div> }
+          @if (stranger.result; as r) {
+            <div class="score-display">
+              <div class="score-bar"><div class="score-fill" [style.width.%]="r.score * 100"></div></div>
+              <span class="score-value">{{ r.score.toFixed(2) }}</span>
+              <app-decision-badge [value]="r.decision" />
+            </div>
+            <ul class="detail-list">
+              @for (d of r.details; track d) { <li>{{ d }}</li> }
+            </ul>
+            <app-json-viewer [data]="r" />
+          }
+        </div>
+      </div>
+
+      <!-- Owner card -->
+      <div class="col">
+        <div class="card claim-card">
+          <h4>Real Owner</h4>
+          <div class="form-group"><label>Claimant ID</label><input [(ngModel)]="owner.claimantId" /></div>
+          <div class="form-group"><label>Blood Type</label><input [(ngModel)]="owner.declaredBloodType" /></div>
+          <div class="form-group"><label>Allergies</label><input [(ngModel)]="owner.declaredAllergies" /></div>
+          <div class="form-group"><label>Conditions</label><input [(ngModel)]="owner.declaredConditions" /></div>
+          <div class="form-group"><label>Evidence</label><input [(ngModel)]="owner.evidenceType" /></div>
+          <div class="claim-actions">
+            <button class="btn btn-sm btn-orange" (click)="submitClaim(owner)" [disabled]="owner.loading || !!owner.claimId">Submit claim</button>
+            @if (owner.claimId) {
+              <span class="id-label">Claim #{{ owner.claimId }}</span>
+              <button class="btn btn-sm btn-teal" (click)="verifyClaim(owner)" [disabled]="owner.loading || !!owner.result">Verify</button>
+            }
+          </div>
+          @if (owner.error; as e) { <div class="error-card">{{ e.status }} — {{ e.message }}</div> }
+          @if (owner.result; as r) {
+            <div class="score-display">
+              <div class="score-bar"><div class="score-fill owner" [style.width.%]="r.score * 100"></div></div>
+              <span class="score-value">{{ r.score.toFixed(2) }}</span>
+              <app-decision-badge [value]="r.decision" />
+            </div>
+            <ul class="detail-list">
+              @for (d of r.details; track d) { <li>{{ d }}</li> }
+            </ul>
+            <app-json-viewer [data]="r" />
+          }
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-teal" (click)="checkReportStatus()" style="margin-top:12px">Report status</button>
+    @if (reportStatus(); as rs) {
+      <div class="card" style="margin-top:8px">
+        <strong>Status:</strong> <app-decision-badge [value]="rs.status" />
+        <app-json-viewer [data]="rs" />
+      </div>
+    }
+  </div>
+}
+
+@if (error(); as err) {
+  <div class="error-card">{{ err.status }} — {{ err.message }}</div>
+}

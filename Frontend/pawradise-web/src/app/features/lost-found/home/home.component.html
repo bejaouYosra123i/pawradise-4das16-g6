@@ -1,0 +1,40 @@
+<!-- Hero -->
+<section class="hero">
+  <h1>Every lost pet deserves a way home</h1>
+  <p class="subtitle">Demo the 7 inter-service communication scenarios of the Lost &amp; Found microservice.</p>
+  <div class="hero-actions">
+    <a routerLink="s1-medical-priority" class="btn btn-orange">Start with S1 &rarr;</a>
+    <a routerLink="m1-claim-verification" class="btn btn-teal">Try M1 &rarr;</a>
+  </div>
+</section>
+
+<!-- Health strip -->
+<div class="health-strip">
+  @for (s of services(); track s.name) {
+    <span class="health-dot" [class.up]="s.up" [class.down]="!s.up">
+      <span class="dot"></span> {{ s.name }}
+    </span>
+  }
+  @if (services().length === 0) {
+    <span class="health-loading">Checking services...</span>
+  }
+</div>
+
+<!-- Scenario cards -->
+<div class="scenario-grid">
+  @for (sc of scenarios; track sc.code) {
+    <div class="card scenario-card">
+      <div class="sc-header">
+        <span class="sc-code">{{ sc.code }}</span>
+        <h3>{{ sc.title }}</h3>
+      </div>
+      <p class="sc-story">{{ sc.story }}</p>
+      <div class="sc-chips">
+        @for (chip of sc.chips; track chip.label) {
+          <span class="chip" [class]="chip.cls">{{ chip.label }}</span>
+        }
+      </div>
+      <a [routerLink]="sc.path" class="btn btn-teal btn-sm">Try it &rarr;</a>
+    </div>
+  }
+</div>
