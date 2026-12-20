@@ -1,0 +1,3 @@
+import{render,screen}from'@testing-library/react';import{MemoryRouter}from'react-router-dom';import{QueryClientProvider}from'@tanstack/react-query';import{QueryClient}from'@tanstack/query-core';import{describe,it,expect}from'vitest';import App from'./App';
+describe('Accueil',()=>{it('affiche la promesse et les six services',()=>{render(<QueryClientProvider client={new QueryClient()}><MemoryRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><App/></MemoryRouter></QueryClientProvider>);expect(screen.getByText(/Protéger, sauver/)).toBeInTheDocument();expect(screen.getAllByText('VetCare')).toHaveLength(2);expect(screen.getAllByText('Dons & ressources')).toHaveLength(2)})});
+
