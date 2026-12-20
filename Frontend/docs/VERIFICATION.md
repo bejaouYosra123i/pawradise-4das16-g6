@@ -36,3 +36,32 @@ Réponses déclarées par les types/controllers (forme issue du code, pas un pay
 ### Tests locaux
 
 Voir les résultats de `npm run build`, `npm run lint`, `npm test` dans la session. Les tests d’API mockent `fetch` uniquement dans le test; le client d’exécution appelle exclusivement le gateway.
+
+## Lost & Found request A–F (20 Dec 2026)
+
+### Implemented and locally verified
+
+- A: Added `src/i18n/en.ts`, changed the main navigation and home copy to English, and formatted report dates and displayed distances with `en-GB`. Added `useCurrentUser()` as the reporter identity seam over the local profile.
+- B: Reworked report cards into a responsive framed grid with a large 4:3 photo/illustration area, lost/found pill, local save heart, urgent accent/ribbon, pastel animal tiles, detail action and overflow edit/delete menu. Added the countdown chip when a medical deadline is present.
+- D: Added the additive upload controller and ignored `uploads/`. `photoUrl` is a plain `String` (no length limit annotation). The controller accepts JPEG/PNG/WebP up to 5 MB, uses random filenames, serves the same resource with content type and cache headers, and returns a gateway URL. Frontend upload helper posts to `/api/lost-found/api/uploads`.
+- Frontend production build passed; existing tests passed (3 files, 5 tests); ESLint passed earlier in this task.
+- Backend `mvn -pl lost-and-found-service -DskipTests compile` passed.
+
+### Partial / blocked
+
+- A is partial: adoption, the other module pages, profile, some accessibility text, errors and detail strings still contain French; not every UI string has been centralized and the document title is unchanged.
+- B is partial: the toolbar still lacks species/status/sort/view controls, counts on each tab, page-size selection, URL state and full requested empty/skeleton details. No responsive screenshot pass was possible.
+- C is partial: the existing single-form editor remains; there is no three-step wizard, species/breed/color selection system, map picker, geocoding or image drag/drop and resize workflow.
+- E is partial: existing detail, sightings, claims and matches remain, but the requested route `/perdus/:id`, map, timeline, sticky actions and share flow are not complete.
+- F is partial: existing module integration tests pass, but dedicated pagination and wizard-step component tests and screenshots are absent.
+- Leaflet was not present in `node_modules`; installing it did not complete in the restricted network environment. No interactive map is claimed.
+- Live gateway verification remains unavailable as recorded above.
+
+### Manual checklist for the completed paths
+
+1. Open `/perdus`; confirm responsive report cards, photo fallback, urgent ribbon, save toggle and local persistence.
+2. Create a lost report and a found report using existing forms; check submitted payloads in the service.
+3. Open detail and exercise sightings, claims, matches, status, handover, edit and delete actions.
+4. Once the gateway/service is available, upload JPEG, PNG and WebP files below 5 MB; verify the returned `/lost-found/api/uploads/{filename}` URL displays in a report. Verify unsupported types and files over 5 MB are rejected.
+
+Requested map picking, geocoding, wizard steps, filtering/sorting/pagination variants and screenshots cannot be manually checked because those paths are not implemented.
