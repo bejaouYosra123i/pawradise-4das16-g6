@@ -18,5 +18,13 @@ public class FallbackController {
                         "message", "Le service Marketplace est temporairement indisponible. Veuillez réessayer plus tard."
                 ));
     }
+    @RequestMapping("/fallback/ms")
+    public ResponseEntity<Map<String, String>> fallback() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of(
+                        "status", "503",
+                        "message", "animal-rescue-service est temporairement indisponible (Circuit Breaker activé)"
+                ));
+    }
 
 }
