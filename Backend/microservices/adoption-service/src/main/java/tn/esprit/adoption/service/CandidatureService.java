@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.adoption.client.LostAndFoundClient;
 import tn.esprit.adoption.dto.ClaimDto;
+import tn.esprit.adoption.dto.DonationRequestResponseDto;
 import tn.esprit.adoption.dto.ReportDto;
 import tn.esprit.adoption.entity.AnnonceAdoption;
 import tn.esprit.adoption.entity.Candidature;
@@ -33,6 +34,7 @@ public class CandidatureService {
     private final AdoptionEventPublisher eventPublisher;
     private final RapportResolver rapportResolver;
     private final LostAndFoundClient lostAndFoundClient;
+    private final DonationResolver donationResolver;
 
     /**
      * noRollbackFor : si on clôture l'annonce puis qu'on refuse la candidature (409),
@@ -175,6 +177,7 @@ public class CandidatureService {
                             || o.getStatut() == StatutCandidature.EN_EXAMEN)
                     .forEach(o -> o.setStatut(StatutCandidature.REFUSEE));
 
+            // Publication asynchrone (RabbitMQ) de l'événement AdoptionCompleted
             try {
                 eventPublisher.publishAdoptionCompleted(new AdoptionCompletedEvent(
                         annonce.getId(),
@@ -186,6 +189,14 @@ public class CandidatureService {
                 ));
             } catch (Exception e) {
                 log.error("Échec de publication de AdoptionCompleted : {}", e.getMessage());
+            }
+
+            // 🔥 FLUX B : appel synchrone à Donation pour réserver des ressources
+            DonationRequestResponseDto donation = donationResolver
+                    .reserverRessourcesPourAdoption(annonce.getId(), annonce.getIdAnimal());
+            if (donation != null) {
+                log.info("Flux B : ressources réservées pour annonce {} (donation id={})",
+                        annonce.getId(), donation.id());
             }
         }
         return saved;
