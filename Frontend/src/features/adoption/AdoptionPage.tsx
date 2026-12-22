@@ -264,7 +264,7 @@ export default function AdoptionPage() {
 
        <div className="adoption-search-row">
         <div className="search-box">
-         <span aria-hidden="true">🔍</span>
+         <span aria-hidden="true">{'\u{1F50D}'}</span>
          <input
              value={search}
              onChange={(e) => {
@@ -299,9 +299,7 @@ export default function AdoptionPage() {
                 <span className={`banner-badge ${a.disponible ? 'open' : 'closed'}`}>
                   {a.disponible ? 'AVAILABLE' : 'CLOSED'}
                 </span>
-                 <span className="banner-emoji" aria-hidden="true">
-                  🐾
-                </span>
+                 <span className="banner-emoji" aria-hidden="true">{/cat|chat/i.test((a.description || '') + (a.idAnimal || '')) ? '\u{1F431}' : '\u{1F436}'}</span>
                 </div>
 
                 <div className="card-body">
@@ -311,7 +309,7 @@ export default function AdoptionPage() {
                  </div>
 
                  <div className="card-meta">
-                  <span>📍 Shelter: {a.idRefuge}</span>
+                  <span>{'\u{1F4CD}'} Shelter: {a.idRefuge}</span>
                   <span>
                     {a.dateAnnonce
                         ? new Intl.DateTimeFormat('en-GB', {
@@ -319,7 +317,7 @@ export default function AdoptionPage() {
                          month: 'short',
                          year: 'numeric',
                         }).format(new Date(a.dateAnnonce))
-                        : '—'}
+                        : 'â€”'}
                   </span>
                  </div>
 
@@ -339,7 +337,7 @@ export default function AdoptionPage() {
                     {a.disponible ? 'Open' : 'Closed'}
                   </span>
                   <button className="btn outline-pill" onClick={() => setDetailId(a.id)}>
-                   View details →
+                   View details {'\u2192'}
                   </button>
                  </div>
 
@@ -441,7 +439,7 @@ export default function AdoptionPage() {
           </Modal>
       )}
 
-      {/* ---------- Modale détails ---------- */}
+      {/* ---------- Modale dÃ©tails ---------- */}
       {detailId !== null && (
           <Modal title={en.adoption.detail} wide onClose={() => setDetailId(null)}>
            {detail.isLoading ? (
@@ -470,7 +468,7 @@ export default function AdoptionPage() {
                              new Date(detail.data.dateAnnonce)
                          )
                          : en.adoption.noneValue}{' '}
-                     · {detail.data.nombreCandidatures} {en.adoption.candidates.toLowerCase()}
+                     Â· {detail.data.nombreCandidatures} {en.adoption.candidates.toLowerCase()}
                     </p>
                     <p>
                      {en.adoption.origin}: {detail.data.origine}
