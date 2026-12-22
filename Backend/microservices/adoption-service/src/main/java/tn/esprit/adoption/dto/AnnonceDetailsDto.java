@@ -11,4 +11,6 @@ public record AnnonceDetailsDto(
         boolean disponible,
         long nombreCandidatures,
         ReportDto rapportLostAndFound,
-        String origine) {}
+        String origine,
+        String statutMission
+) {}

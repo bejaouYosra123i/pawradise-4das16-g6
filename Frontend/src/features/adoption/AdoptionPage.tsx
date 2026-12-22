@@ -475,6 +475,9 @@ export default function AdoptionPage() {
                     <p>
                      {en.adoption.origin}: {detail.data.origine}
                     </p>
+                    <p>
+                     <strong>Mission de sauvetage:</strong> {detail.data.statutMission}
+                    </p>
                     <h3>{en.adoption.clearance}</h3>
                     {clearance.isLoading ? (
                         <p>{en.adoption.loading}</p>

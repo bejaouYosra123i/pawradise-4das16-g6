@@ -1,15 +1,16 @@
 package tn.esprit.adoption.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.adoption.dto.AnnonceDetailsDto;
+import tn.esprit.adoption.dto.MissionInfoDto; // <-- IMPORT AJOUTÉ ICI
 import tn.esprit.adoption.dto.ReportDto;
 import tn.esprit.adoption.entity.AnnonceAdoption;
 import tn.esprit.adoption.exception.ResourceNotFoundException;
 import tn.esprit.adoption.repository.AnnonceAdoptionRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,6 +23,7 @@ public class AnnonceAdoptionService {
     private final AnnonceAdoptionRepository repository;
     private final RapportResolver rapportResolver;
     private final VaccinationResolver vaccinationResolver;
+    private final MissionResolver missionResolver;
 
     @Transactional(readOnly = true)
     public List<AnnonceAdoption> findAll() {
@@ -46,9 +48,14 @@ public class AnnonceAdoptionService {
         String origine = rapport != null ? "LOST_AND_FOUND"
                 : (a.getIdAnimal() != null && a.getIdAnimal().startsWith("LF-")
                    ? "LOST_AND_FOUND (indisponible)" : "REFUGE");
+
+        // Flux A : appel synchrone à Animal-Rescue pour récupérer la mission
+        MissionInfoDto mission = missionResolver.trouverMission(a.getIdAnimal());
+        String statutMission = mission != null ? mission.status() : "NO_MISSION";
+
         return new AnnonceDetailsDto(a.getId(), a.getIdAnimal(), a.getIdRefuge(),
                 a.getDescription(), a.getDateAnnonce(), a.isDisponible(),
-                a.getCandidatures().size(), rapport, origine);
+                a.getCandidatures().size(), rapport, origine, statutMission);
     }
 
     public AnnonceAdoption create(AnnonceAdoption annonce) {
