@@ -1,0 +1,1067 @@
+﻿===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\LostReportService.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.entity.LostReport;
+import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.repository.LostReportRepository;
+import com.pawradise.lostandfoundservice.util.Coordinates;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class LostReportService {
+
+    private final LostReportRepository repository;
+    private final ReportCleanup cleanup;
+    private final MedicalPriorityService medicalPriorityService;
+
+    public LostReportService(LostReportRepository repository, ReportCleanup cleanup,
+                             MedicalPriorityService medicalPriorityService) {
+        this.repository = repository;
+        this.cleanup = cleanup;
+        this.medicalPriorityService = medicalPriorityService;
+    }
+
+    @Transactional
+    public LostReport create(LostReport report) {
+        validate(report);
+        report.setId(null);        // never trust an id sent by the client on creation
+        report.setStatus(null);    // always starts OPEN (see Report.onCreate)
+        report.setOpenedAt(null);
+        report.setClosedAt(null);
+        report.setMedicalPriority(null);
+        report.setMedicalCheck(null);
+        report.setMedicalAlert(null);
+        report.setCriticalWindowHours(null);
+        report.setMedicalDeadline(null);
+        report.setLastHotzoneAlertAt(null);
+        LostReport saved = repository.save(report);
+        // S1: always evaluated; without animalId the result is NOT_IDENTIFIED
+        return medicalPriorityService.evaluate(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LostReport> findAll() {
+        return repository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public LostReport findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("LostReport " + id + " not found"));
+    }
+
+    @Transactional
+    public LostReport update(Long id, LostReport data) {
+        LostReport existing = findById(id);
+        validate(data);
+        existing.setPetName(data.getPetName());
+        existing.setLostDate(data.getLostDate());
+        existing.setAnimalType(data.getAnimalType());
+        existing.setBreed(data.getBreed());
+        existing.setColor(data.getColor());
+        existing.setSize(data.getSize());
+        existing.setDistinctiveMarks(data.getDistinctiveMarks());
+        existing.setDescription(data.getDescription());
+        existing.setPhotoUrl(data.getPhotoUrl());
+        existing.setCity(data.getCity());
+        existing.setLatitude(data.getLatitude());
+        existing.setLongitude(data.getLongitude());
+        boolean animalIdChanged = data.getAnimalId() != null
+                && !data.getAnimalId().equals(existing.getAnimalId());
+        existing.setAnimalId(data.getAnimalId());
+        LostReport saved = repository.save(existing);
+        if (animalIdChanged) {
+            medicalPriorityService.evaluate(saved);
+        }
+        return saved;
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        LostReport report = findById(id);
+        cleanup.deleteChildrenOf(id);
+        repository.delete(report);
+    }
+
+    private void validate(LostReport report) {
+        if (report.getAnimalType() == null || report.getAnimalType().isBlank()) {
+            throw new IllegalArgumentException("animalType is required");
+        }
+        Coordinates.validate(report.getLatitude(), report.getLongitude());
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\MedicalPriorityService.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.dto.MedicalRecordDto;
+import com.pawradise.lostandfoundservice.dto.UrgentLostReport;
+import com.pawradise.lostandfoundservice.entity.LostReport;
+import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.enums.MedicalCheck;
+import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.exception.ServiceUnavailableException;
+import com.pawradise.lostandfoundservice.feignClient.VetCareClient;
+import com.pawradise.lostandfoundservice.repository.LostReportRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+@Service
+public class MedicalPriorityService {
+
+    private static final Pattern DIABETES = Pattern.compile("diab[eÃ¨]t|insulin", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EPILEPSY = Pattern.compile("epilep|seizure|convuls", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ADDISON = Pattern.compile("addison", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HEART = Pattern.compile("heart|cardia|c[oÅ“]ur", Pattern.CASE_INSENSITIVE);
+    private static final Pattern KIDNEY = Pattern.compile("kidney|renal|r[eÃ©]nal", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ASTHMA = Pattern.compile("asthm", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NONE_PATTERN = Pattern.compile("^(none|aucun[e]?|n/a|\\s*)$", Pattern.CASE_INSENSITIVE);
+
+    private final VetCareClient vetCareClient;
+    private final LostReportRepository repository;
+
+    public MedicalPriorityService(VetCareClient vetCareClient, LostReportRepository repository) {
+        this.vetCareClient = vetCareClient;
+        this.repository = repository;
+    }
+
+    @Transactional
+    public LostReport evaluate(LostReport report) {
+        if (report.getAnimalId() == null) {
+            report.setMedicalCheck(MedicalCheck.NOT_IDENTIFIED);
+            report.setMedicalPriority(false);
+            return repository.save(report);
+        }
+
+        MedicalRecordDto record;
+        try {
+            record = vetCareClient.getMedicalRecord(report.getAnimalId());
+        } catch (ServiceUnavailableException e) {
+            report.setMedicalCheck(MedicalCheck.VETCARE_UNAVAILABLE);
+            report.setMedicalPriority(false);
+            return repository.save(report);
+        }
+
+        // dismiss404 returns null when VetCare has no record for this animal
+        if (record == null) {
+            report.setMedicalCheck(MedicalCheck.NO_RECORD);
+            report.setMedicalPriority(false);
+            return repository.save(report);
+        }
+
+        String conditions = record.chronicConditions() != null ? record.chronicConditions() : "";
+        String allergies = record.allergies() != null ? record.allergies() : "";
+
+        if (NONE_PATTERN.matcher(conditions.trim()).matches()) {
+            report.setMedicalCheck(MedicalCheck.NO_CONDITION);
+            report.setMedicalPriority(false);
+            report.setMedicalAlert(null);
+            report.setCriticalWindowHours(null);
+            report.setMedicalDeadline(null);
+            return repository.save(report);
+        }
+
+        int windowHours = criticalWindowHours(conditions);
+        StringBuilder alert = new StringBuilder();
+        alert.append(conditions);
+        if (!NONE_PATTERN.matcher(allergies.trim()).matches() && !allergies.isBlank()) {
+            alert.append(". Allergic to ").append(allergies).append(": do not feed it, give water only.");
+        }
+
+        report.setMedicalCheck(MedicalCheck.PRIORITY);
+        report.setMedicalPriority(true);
+        report.setMedicalAlert(alert.toString());
+        report.setCriticalWindowHours(windowHours);
+        LocalDateTime base = report.getOpenedAt() != null ? report.getOpenedAt() : LocalDateTime.now();
+        report.setMedicalDeadline(base.plusHours(windowHours));
+        return repository.save(report);
+    }
+
+    @Transactional
+    public LostReport runCheck(Long id) {
+        LostReport report = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("LostReport " + id + " not found"));
+        if (report.isFinished()) {
+            throw new IllegalStateException("Report " + id + " is already " + report.getStatus());
+        }
+        return evaluate(report);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UrgentLostReport> findUrgent() {
+        List<LostReport> reports = repository.findByMedicalPriorityTrueAndStatusInOrderByMedicalDeadlineAsc(
+                List.of(CaseStatus.OPEN, CaseStatus.MATCHED));
+        LocalDateTime now = LocalDateTime.now();
+        return reports.stream()
+                .map(r -> {
+                    long hoursLeft = r.getMedicalDeadline() != null
+                            ? ChronoUnit.HOURS.between(now, r.getMedicalDeadline()) : 0;
+                    return new UrgentLostReport(r, hoursLeft, hoursLeft < 0);
+                })
+                .toList();
+    }
+
+    static int criticalWindowHours(String conditions) {
+        String lower = conditions.toLowerCase(Locale.ROOT);
+        if (DIABETES.matcher(lower).find() || EPILEPSY.matcher(lower).find() || ADDISON.matcher(lower).find()) {
+            return 24;
+        }
+        if (HEART.matcher(lower).find() || KIDNEY.matcher(lower).find() || ASTHMA.matcher(lower).find()) {
+            return 48;
+        }
+        return 72;
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\OwnershipClaimService.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.entity.Evidence;
+import com.pawradise.lostandfoundservice.entity.FoundReport;
+import com.pawradise.lostandfoundservice.entity.OwnershipClaim;
+import com.pawradise.lostandfoundservice.entity.Report;
+import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.enums.ClaimStatus;
+import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.feignClient.AdoptionClient;
+import com.pawradise.lostandfoundservice.repository.OwnershipClaimRepository;
+import com.pawradise.lostandfoundservice.repository.ReportRepository;
+import com.pawradise.lostandfoundservice.util.Coordinates;
+import com.pawradise.lostandfoundservice.dto.AnnonceAdoptionDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class OwnershipClaimService {
+
+    private static final Logger log = LoggerFactory.getLogger(OwnershipClaimService.class);
+
+    private final OwnershipClaimRepository claims;
+    private final ReportRepository reports;
+    private final AdoptionClient adoptionClient;
+
+    public OwnershipClaimService(OwnershipClaimRepository claims, ReportRepository reports,
+                                 AdoptionClient adoptionClient) {
+        this.claims = claims;
+        this.reports = reports;
+        this.adoptionClient = adoptionClient;
+    }
+
+    /**
+     * POST /api/reports/{id}/claims -> 201, 400, 404, 409
+     * Someone says "this found animal is mine". The body must contain at least one evidence (UML 1..*).
+     */
+    @Transactional
+    public OwnershipClaim create(Long reportId, OwnershipClaim data) {
+        Report report = reports.findById(reportId)
+                .orElseThrow(() -> new NotFoundException("Report " + reportId + " not found"));
+
+        if (data.getClaimantId() == null || data.getClaimantId().isBlank()) {
+            throw new IllegalArgumentException("claimantId is required");
+        }
+        Coordinates.validate(data.getLatitude(), data.getLongitude());
+        if (data.getEvidences() == null || data.getEvidences().isEmpty()) {
+            throw new IllegalArgumentException("At least one evidence is required (evidences: [{type, fileUrl}])");
+        }
+        data.getEvidences().forEach(EvidenceService::validate);
+
+        if (!(report instanceof FoundReport)) {
+            throw new IllegalStateException("Ownership claims can only be made on a FOUND report");
+        }
+        if (report.isFinished()) {
+            throw new IllegalStateException("Report " + reportId + " is already " + report.getStatus());
+        }
+        if (claims.existsByReport_IdAndClaimantIdAndStatus(reportId, data.getClaimantId(), ClaimStatus.PENDING)) {
+            throw new IllegalStateException("Claimant " + data.getClaimantId() + " already has a pending claim on this report");
+        }
+
+        List<Evidence> sent = new ArrayList<>(data.getEvidences());
+        data.setEvidences(new ArrayList<>());
+        for (Evidence e : sent) {
+            e.setId(null);
+            data.addEvidence(e);
+        }
+        data.setId(null);
+        data.setStatus(ClaimStatus.PENDING);
+        data.setCreatedAt(null);
+        data.setVerificationScore(null);
+        data.setVerificationDecision(null);
+        data.setVerifiedAt(null);
+        data.setVerificationNotes(null);
+        data.setReport(report);
+        return claims.save(data);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OwnershipClaim> findByReport(Long reportId) {
+        if (!reports.existsById(reportId)) {
+            throw new NotFoundException("Report " + reportId + " not found");
+        }
+        return claims.findByReport_Id(reportId);
+    }
+
+    @Transactional(readOnly = true)
+    public OwnershipClaim findById(Long id) {
+        return claims.findById(id)
+                .orElseThrow(() -> new NotFoundException("Claim " + id + " not found"));
+    }
+
+    /** Only a PENDING claim can be edited (message / position). Evidences have their own endpoints. */
+    @Transactional
+    public OwnershipClaim update(Long id, OwnershipClaim data) {
+        OwnershipClaim existing = findById(id);
+        existing.requirePending();
+
+        if (existing.getVerifiedAt() != null) {
+            boolean declaredChanged =
+                    !equalsNullSafe(data.getDeclaredBloodType(), existing.getDeclaredBloodType())
+                    || !equalsNullSafe(data.getDeclaredAllergies(), existing.getDeclaredAllergies())
+                    || !equalsNullSafe(data.getDeclaredConditions(), existing.getDeclaredConditions());
+            if (declaredChanged) {
+                throw new IllegalStateException("Cannot change declared fields after verification has run");
+            }
+        } else {
+            existing.setDeclaredBloodType(data.getDeclaredBloodType());
+            existing.setDeclaredAllergies(data.getDeclaredAllergies());
+            existing.setDeclaredConditions(data.getDeclaredConditions());
+        }
+
+        Coordinates.validate(data.getLatitude(), data.getLongitude());
+        existing.setMessage(data.getMessage());
+        existing.setLatitude(data.getLatitude());
+        existing.setLongitude(data.getLongitude());
+        return claims.save(existing);
+    }
+
+    private static boolean equalsNullSafe(Object a, Object b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        return a.equals(b);
+    }
+
+    /** An ACCEPTED claim is part of the case history and cannot be deleted. */
+    @Transactional
+    public void delete(Long id) {
+        OwnershipClaim claim = findById(id);
+        if (claim.getStatus() == ClaimStatus.ACCEPTED) {
+            throw new IllegalStateException("An accepted claim cannot be deleted");
+        }
+        claims.delete(claim);
+    }
+
+    /** Accepting a claim marks the report CLAIMED and rejects the other pending claims. */
+    @Transactional
+    public OwnershipClaim accept(Long id) {
+        OwnershipClaim claim = findById(id);
+        Report report = claim.getReport();
+        if (report.isFinished()) {
+            throw new IllegalStateException("Report " + report.getId() + " is already " + report.getStatus());
+        }
+        claim.accept();
+        report.setStatus(CaseStatus.CLAIMED);
+
+        // Withdraw the adoption listing if one exists (dismiss404 returns null if already gone)
+        if (report.getAdoptionListingId() != null) {
+            AnnonceAdoptionDto closed = adoptionClient.cloturerAnnonce(report.getAdoptionListingId());
+            if (closed == null) {
+                log.info("Adoption listing {} already closed or not found", report.getAdoptionListingId());
+            }
+            // ServiceUnavailableException from fallback propagates as 503: accept fails so the
+            // animal cannot be both returned and adoptable
+        }
+
+        for (OwnershipClaim other : claims.findByReport_IdAndStatus(report.getId(), ClaimStatus.PENDING)) {
+            if (!other.getId().equals(claim.getId())) {
+                other.reject();
+            }
+        }
+        return claims.save(claim);
+    }
+
+    @Transactional
+    public OwnershipClaim reject(Long id) {
+        OwnershipClaim claim = findById(id);
+        claim.reject();
+        return claims.save(claim);
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\ReportCleanup.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.repository.AnimalMatchRepository;
+import com.pawradise.lostandfoundservice.repository.OwnershipClaimRepository;
+import com.pawradise.lostandfoundservice.repository.SightingRepository;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Deletes everything attached to a report before the report itself is deleted
+ * (otherwise PostgreSQL refuses because of the foreign keys).
+ * Evidences are removed automatically through the cascade on Sighting / OwnershipClaim.
+ */
+@Component
+public class ReportCleanup {
+
+    private final SightingRepository sightings;
+    private final OwnershipClaimRepository claims;
+    private final AnimalMatchRepository matches;
+
+    public ReportCleanup(SightingRepository sightings, OwnershipClaimRepository claims, AnimalMatchRepository matches) {
+        this.sightings = sightings;
+        this.claims = claims;
+        this.matches = matches;
+    }
+
+    @Transactional
+    public void deleteChildrenOf(Long reportId) {
+        sightings.deleteAll(sightings.findByReport_Id(reportId));
+        claims.deleteAll(claims.findByReport_Id(reportId));
+        matches.deleteAll(matches.findByLostReport_IdOrFoundReport_Id(reportId, reportId));
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\ReportService.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.dto.NearbyReport;
+import com.pawradise.lostandfoundservice.entity.FoundReport;
+import com.pawradise.lostandfoundservice.entity.LostReport;
+import com.pawradise.lostandfoundservice.entity.Report;
+import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.repository.ReportRepository;
+import com.pawradise.lostandfoundservice.util.Coordinates;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Operations common to lost AND found reports: list, search, nearby, status. */
+@Service
+public class ReportService {
+
+    private static final double MAX_RADIUS_KM = 100;
+
+    private final ReportRepository reports;
+    private final EntityManager em;
+
+    public ReportService(ReportRepository reports, EntityManager em) {
+        this.reports = reports;
+        this.em = em;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Report> findAll() {
+        return reports.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Report findById(Long id) {
+        return reports.findById(id)
+                .orElseThrow(() -> new NotFoundException("Report " + id + " not found"));
+    }
+
+    /**
+     * GET /api/reports/search -> 200, 400
+     * Every parameter is optional. Text filters are case-insensitive "contains".
+     */
+    @Transactional(readOnly = true)
+    public List<Report> search(String type, String animalType, String breed, String color,
+                               String size, String city, String status) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Report> q = cb.createQuery(Report.class);
+        Root<Report> r = q.from(Report.class);
+        List<Predicate> where = new ArrayList<>();
+
+        if (notBlank(type)) {
+            Class<? extends Report> cls = parseType(type);
+            where.add(cb.equal(r.type(), cls));
+        }
+        if (notBlank(status)) {
+            where.add(cb.equal(r.get("status"), parseStatus(status)));
+        }
+        addContains(cb, r, where, "animalType", animalType);
+        addContains(cb, r, where, "breed", breed);
+        addContains(cb, r, where, "color", color);
+        addContains(cb, r, where, "size", size);
+        addContains(cb, r, where, "city", city);
+
+        q.select(r).where(where.toArray(new Predicate[0])).orderBy(cb.desc(r.get("openedAt")));
+        return em.createQuery(q).getResultList();
+    }
+
+    /**
+     * GET /api/reports/nearby?lat=..&lng=..&radiusKm=5[&type=LOST|FOUND] -> 200, 400
+     * Returns the reports that are still active (not CLOSED / RECOVERED) within the radius, nearest first.
+     */
+    @Transactional(readOnly = true)
+    public List<NearbyReport> nearby(Double lat, Double lng, Double radiusKm, String type) {
+        if (lat == null || lng == null) {
+            throw new IllegalArgumentException("lat and lng are required");
+        }
+        Coordinates.validate(lat, lng);
+        double radius = radiusKm == null ? 5 : radiusKm;
+        if (radius <= 0 || radius > MAX_RADIUS_KM) {
+            throw new IllegalArgumentException("radiusKm must be > 0 and <= " + (int) MAX_RADIUS_KM);
+        }
+        Class<? extends Report> cls = notBlank(type) ? parseType(type) : null;
+
+        // bounding box first (cheap SQL), exact distance afterwards
+        double dLat = radius / 111.0;
+        double cos = Math.max(Math.cos(Math.toRadians(lat)), 0.01);
+        double dLng = radius / (111.0 * cos);
+
+        return reports.findByLatitudeBetweenAndLongitudeBetween(lat - dLat, lat + dLat, lng - dLng, lng + dLng)
+                .stream()
+                .filter(rep -> !rep.isFinished())
+                .filter(rep -> cls == null || cls.isInstance(rep))
+                .map(rep -> new NearbyReport(rep,
+                        round2(Coordinates.distanceKm(lat, lng, rep.getLatitude(), rep.getLongitude()))))
+                .filter(n -> n.distanceKm() <= radius)
+                .sorted(Comparator.comparingDouble(NearbyReport::distanceKm))
+                .toList();
+    }
+
+    /** PUT /api/reports/{id}/status  body {"status":"RECOVERED"} -> 200, 400, 404, 409 */
+    @Transactional
+    public Report updateStatus(Long id, String statusValue) {
+        Report report = findById(id);
+        if (!notBlank(statusValue)) {
+            throw new IllegalArgumentException("status is required");
+        }
+        CaseStatus newStatus = parseStatus(statusValue);
+        if (report.getStatus() == CaseStatus.CLOSED) {
+            throw new IllegalStateException("Report " + id + " is already CLOSED");
+        }
+        if (newStatus == report.getStatus()) {
+            throw new IllegalStateException("Report " + id + " is already " + newStatus);
+        }
+        if (newStatus == CaseStatus.RECOVERED && report.getStatus() == CaseStatus.CLAIMED) {
+            throw new IllegalStateException("Use the handover endpoint to transition from CLAIMED to RECOVERED");
+        }
+        if (newStatus == CaseStatus.CLOSED || newStatus == CaseStatus.RECOVERED) {
+            report.close();               // sets closedAt
+            report.setStatus(newStatus);  // keep RECOVERED if that was asked
+        } else {
+            report.setStatus(newStatus);
+        }
+        return reports.save(report);
+    }
+
+    // ------------------------------------------------------------------
+
+    private static void addContains(CriteriaBuilder cb, Root<Report> r, List<Predicate> where, String field, String value) {
+        if (notBlank(value)) {
+            where.add(cb.like(cb.lower(r.<String>get(field)), "%" + value.trim().toLowerCase() + "%"));
+        }
+    }
+
+    private static Class<? extends Report> parseType(String type) {
+        return switch (type.trim().toUpperCase()) {
+            case "LOST" -> LostReport.class;
+            case "FOUND" -> FoundReport.class;
+            default -> throw new IllegalArgumentException("Invalid type. Allowed: LOST, FOUND");
+        };
+    }
+
+    private static CaseStatus parseStatus(String status) {
+        try {
+            return CaseStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid status. Allowed: OPEN, MATCHED, CLAIMED, RECOVERED, CLOSED");
+        }
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\service\SightingService.java =====
+package com.pawradise.lostandfoundservice.service;
+
+import com.pawradise.lostandfoundservice.entity.Evidence;
+import com.pawradise.lostandfoundservice.entity.LostReport;
+import com.pawradise.lostandfoundservice.entity.Report;
+import com.pawradise.lostandfoundservice.entity.Sighting;
+import com.pawradise.lostandfoundservice.event.HotzoneAlertEvent;
+import com.pawradise.lostandfoundservice.exception.NotFoundException;
+import com.pawradise.lostandfoundservice.repository.ReportRepository;
+import com.pawradise.lostandfoundservice.repository.SightingRepository;
+import com.pawradise.lostandfoundservice.util.Coordinates;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+public class SightingService {
+
+    private static final Logger log = LoggerFactory.getLogger(SightingService.class);
+
+    private final SightingRepository sightings;
+    private final ReportRepository reports;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Value("${lostfound.hotzone.min-sightings:3}")
+    private int minSightings;
+
+    @Value("${lostfound.hotzone.window-hours:24}")
+    private int hotzoneHours;
+
+    @Value("${lostfound.hotzone.radius-km:2.0}")
+    private double hotzoneRadiusKm;
+
+    @Value("${lostfound.hotzone.alert-cooldown-hours:12}")
+    private int cooldownHours;
+
+    public SightingService(SightingRepository sightings, ReportRepository reports,
+                           ApplicationEventPublisher eventPublisher) {
+        this.sightings = sightings;
+        this.reports = reports;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional
+    public Sighting create(Long reportId, Sighting data) {
+        Report report = reports.findById(reportId)
+                .orElseThrow(() -> new NotFoundException("Report " + reportId + " not found"));
+        validate(data);
+
+        List<Evidence> sent = data.getEvidences() != null ? new ArrayList<>(data.getEvidences()) : List.of();
+        data.setEvidences(new ArrayList<>());
+        for (Evidence e : sent) {
+            EvidenceService.validate(e);
+            e.setId(null);
+            data.addEvidence(e);
+        }
+
+        data.setId(null);
+        data.setReport(report);
+        Sighting saved = sightings.save(data);
+        checkHotzone(report);
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Sighting> findByReport(Long reportId) {
+        if (!reports.existsById(reportId)) {
+            throw new NotFoundException("Report " + reportId + " not found");
+        }
+        return sightings.findByReport_IdOrderBySeenAtDesc(reportId);
+    }
+
+    @Transactional(readOnly = true)
+    public Sighting findById(Long id) {
+        return sightings.findById(id)
+                .orElseThrow(() -> new NotFoundException("Sighting " + id + " not found"));
+    }
+
+    @Transactional
+    public Sighting update(Long id, Sighting data) {
+        Sighting existing = findById(id);
+        validate(data);
+        existing.setObserverId(data.getObserverId());
+        if (data.getSeenAt() != null) {
+            existing.setSeenAt(data.getSeenAt());
+        }
+        existing.setLatitude(data.getLatitude());
+        existing.setLongitude(data.getLongitude());
+        existing.setComment(data.getComment());
+        return sightings.save(existing);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        sightings.delete(findById(id));
+    }
+
+    private void checkHotzone(Report report) {
+        if (!(report instanceof LostReport lost)) return;
+        if (lost.isFinished()) return;
+
+        LocalDateTime since = LocalDateTime.now().minusHours(hotzoneHours);
+        List<Sighting> recent = sightings.findByReport_IdAndSeenAtAfterAndLatitudeIsNotNull(
+                report.getId(), since);
+
+        if (recent.size() < minSightings) return;
+
+        if (lost.getLastHotzoneAlertAt() != null
+                && lost.getLastHotzoneAlertAt().isAfter(LocalDateTime.now().minusHours(cooldownHours))) {
+            return;
+        }
+
+        // Find the largest cluster: for each sighting, count neighbors within radius-km
+        List<Sighting> bestCluster = List.of();
+        for (Sighting seed : recent) {
+            List<Sighting> cluster = new ArrayList<>();
+            for (Sighting other : recent) {
+                double dist = Coordinates.distanceKm(
+                        seed.getLatitude(), seed.getLongitude(),
+                        other.getLatitude(), other.getLongitude());
+                if (dist <= hotzoneRadiusKm) {
+                    cluster.add(other);
+                }
+            }
+            if (cluster.size() > bestCluster.size()) {
+                bestCluster = cluster;
+            }
+        }
+
+        if (bestCluster.size() < minSightings) return;
+
+        double avgLat = bestCluster.stream().mapToDouble(Sighting::getLatitude).average().orElse(0);
+        double avgLng = bestCluster.stream().mapToDouble(Sighting::getLongitude).average().orElse(0);
+        double maxDist = bestCluster.stream()
+                .mapToDouble(s -> Coordinates.distanceKm(avgLat, avgLng, s.getLatitude(), s.getLongitude()))
+                .max().orElse(0);
+
+        lost.setLastHotzoneAlertAt(LocalDateTime.now());
+        reports.save(lost);
+
+        LocalDateTime firstSeenAt = bestCluster.stream()
+                .map(Sighting::getSeenAt)
+                .filter(t -> t != null)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+        LocalDateTime lastSeenAt = bestCluster.stream()
+                .map(Sighting::getSeenAt)
+                .filter(t -> t != null)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+
+        eventPublisher.publishEvent(new HotzoneAlertEvent(
+                report.getId(),
+                lost.getPetName(),
+                lost.getAnimalType(),
+                lost.getBreed(),
+                lost.getColor(),
+                lost.getSize(),
+                lost.getDistinctiveMarks(),
+                lost.getPhotoUrl(),
+                avgLat, avgLng, maxDist,
+                bestCluster.size(),
+                firstSeenAt, lastSeenAt,
+                Boolean.TRUE.equals(lost.getMedicalPriority()),
+                lost.getMedicalAlert(),
+                lost.getReporterId()));
+        log.info("Hotzone detected for report {}: {} sightings within {} km",
+                report.getId(), bestCluster.size(), maxDist);
+    }
+
+    private void validate(Sighting data) {
+        if (data.getObserverId() == null || data.getObserverId().isBlank()) {
+            throw new IllegalArgumentException("observerId is required");
+        }
+        if (data.getSeenAt() != null && data.getSeenAt().isAfter(LocalDateTime.now().plusMinutes(5))) {
+            throw new IllegalArgumentException("seenAt cannot be in the future");
+        }
+        Coordinates.validate(data.getLatitude(), data.getLongitude());
+    }
+}
+
+
+===== lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\util\Coordinates.java =====
+package com.pawradise.lostandfoundservice.util;
+
+public final class Coordinates {
+
+    private static final double EARTH_RADIUS_KM = 6371.0;
+
+    private Coordinates() {
+    }
+
+    /** Throws IllegalArgumentException (-> HTTP 400) if a coordinate is out of range. Null values are allowed. */
+    public static void validate(Double latitude, Double longitude) {
+        if (latitude != null && (latitude < -90 || latitude > 90)) {
+            throw new IllegalArgumentException("latitude must be between -90 and 90");
+        }
+        if (longitude != null && (longitude < -180 || longitude > 180)) {
+            throw new IllegalArgumentException("longitude must be between -180 and 180");
+        }
+        if ((latitude == null) != (longitude == null)) {
+            throw new IllegalArgumentException("latitude and longitude must be given together");
+        }
+    }
+
+    /** Great-circle distance between two points (Haversine formula), in kilometres. */
+    public static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+}
+
+
+===== lost-and-found-service\src\main\resources\application.properties =====
+spring.application.name=lost-and-found-service
+server.port=8081
+
+spring.datasource.url=jdbc:postgresql://localhost:5440/lostfound_db
+spring.datasource.username=lostfound
+spring.datasource.password=lostfound
+
+spring.jpa.hibernate.ddl-auto=update
+
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/,http://localhost:8762/eureka/
+eureka.instance.instance-id=${spring.application.name}:${server.port}
+eureka.server.enable-self-preservation=false
+eureka.instance.hostname=localhost
+
+management.endpoints.web.exposure.include=health,info,metrics,env,beans,mappings,loggers
+management.endpoint.health.show-details=always
+management.info.env.enabled=true
+info.app.name=lost-and-found-service
+info.app.description=Signalements d'animaux perdus et trouvÃ©s
+info.app.version=1.0.0
+server.forward-headers-strategy=framework
+
+# --- Inter-service communication (OpenFeign, Resilience4j, RabbitMQ) ---
+
+# Feign logging
+spring.cloud.openfeign.client.config.default.logger-level=basic
+logging.level.com.pawradise.lostandfoundservice.feignClient=DEBUG
+
+# Feign timeouts
+spring.cloud.openfeign.client.config.default.connect-timeout=2000
+spring.cloud.openfeign.client.config.default.read-timeout=3000
+
+# Circuit breaker (Resilience4j on Adoption)
+spring.cloud.openfeign.circuitbreaker.enabled=true
+resilience4j.circuitbreaker.configs.default.sliding-window-size=5
+resilience4j.circuitbreaker.configs.default.failure-rate-threshold=50
+resilience4j.circuitbreaker.configs.default.wait-duration-in-open-state=10s
+resilience4j.circuitbreaker.configs.default.permitted-number-of-calls-in-half-open-state=2
+resilience4j.timelimiter.configs.default.timeout-duration=4s
+
+# RabbitMQ
+spring.rabbitmq.host=localhost
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=guest
+spring.rabbitmq.password=guest
+spring.rabbitmq.listener.simple.retry.enabled=true
+spring.rabbitmq.listener.simple.retry.max-retries=3
+spring.rabbitmq.listener.simple.default-requeue-rejected=false
+
+# Lost & Found business properties
+lostfound.adoption.holding-days=15
+lostfound.adoption.shelter-id=LOST-FOUND
+lostfound.adoption.blocking-match-score=0.7
+lostfound.claims.auto-accept-score=0.8
+lostfound.claims.auto-reject-score=0.4
+lostfound.hotzone.min-sightings=3
+lostfound.hotzone.radius-km=2
+lostfound.hotzone.window-hours=24
+lostfound.hotzone.alert-cooldown-hours=12
+
+
+===== lost-and-found-service\src\test\java\com\pawradise\lostandfoundservice\LostAndFoundServiceApplicationTests.java =====
+package com.pawradise.lostandfoundservice;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class LostAndFoundServiceApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
+
+
+===== lost-and-found-service\test-lost-and-found.sh =====
+#!/usr/bin/env bash
+# End-to-end test of every lost-and-found endpoint.
+# Usage (Git Bash):  bash test-lost-and-found.sh            -> tests http://localhost:8081
+#                    bash test-lost-and-found.sh http://localhost:8091
+# Needs: curl and node (already installed). The service and its database must be running.
+
+BASE="${1:-http://localhost:8081}"
+TMP="$(mktemp)"
+PASS=0; FAIL=0
+
+# req METHOD PATH EXPECTED_CODE [JSON_BODY]   -> sets $CODE and $BODY
+req() {
+  local method="$1" path="$2" expected="$3" body="$4"
+  if [ -n "$body" ]; then
+    CODE=$(curl -s -o "$TMP" -w "%{http_code}" -X "$method" "$BASE$path" -H "Content-Type: application/json" -d "$body")
+  else
+    CODE=$(curl -s -o "$TMP" -w "%{http_code}" -X "$method" "$BASE$path")
+  fi
+  BODY="$(cat "$TMP")"
+  if [ "$CODE" = "$expected" ]; then
+    PASS=$((PASS+1)); printf "  PASS  %-6s %-48s %s\n" "$method" "$path" "$CODE"
+  else
+    FAIL=$((FAIL+1)); printf "  FAIL  %-6s %-48s got %s, expected %s\n        %s\n" "$method" "$path" "$CODE" "$expected" "${BODY:0:300}"
+  fi
+}
+
+# json FIELD -> reads a top-level field of $BODY (or of the first element if $BODY is an array)
+json() {
+  printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{let o=JSON.parse(d);if(Array.isArray(o))o=o[0];const v=o?.[process.argv[1]];console.log(v===undefined?"":v)}catch(e){console.log("")}})' "$1"
+}
+
+echo "Testing $BASE"
+echo
+echo "== Lost reports =="
+req POST /api/lost-reports 201 '{"reporterId":"u1","petName":"Rex","lostDate":"2026-11-20","animalType":"Dog","breed":"Labrador","color":"Black","size":"Large","city":"Tunis","latitude":36.8065,"longitude":10.1815}'
+LOST=$(json id)
+req POST /api/lost-reports 400 '{"petName":"No type"}'
+req POST /api/lost-reports 400 '{"animalType":"Dog","latitude":120,"longitude":10}'
+req POST /api/lost-reports 400 '{"animalType":"Dog", bad json'
+req GET  /api/lost-reports 200
+req GET  "/api/lost-reports/$LOST" 200
+req PUT  "/api/lost-reports/$LOST" 200 '{"reporterId":"u1","petName":"Rex","lostDate":"2026-11-20","animalType":"Dog","breed":"Labrador","color":"Black","size":"Large","city":"Tunis","latitude":36.8065,"longitude":10.1815,"description":"red collar"}'
+req GET  /api/lost-reports/999999 404
+
+echo
+echo "== Found reports =="
+req POST /api/found-reports 201 '{"reporterId":"u2","foundDate":"2026-11-22","injured":true,"animalType":"dog","breed":"labrador","color":"black","size":"Large","city":"Tunis","latitude":36.81,"longitude":10.18}'
+FOUND=$(json id)
+req POST /api/found-reports 201 '{"reporterId":"u3","foundDate":"2026-11-22","injured":false,"animalType":"Cat","color":"White","city":"Sousse","latitude":35.8256,"longitude":10.6084}'
+FOUND_CAT=$(json id)
+req GET  /api/found-reports 200
+req GET  "/api/found-reports/$FOUND" 200
+req POST "/api/found-reports/$FOUND/rescue" 200
+req POST "/api/found-reports/$FOUND/rescue" 409
+req POST "/api/found-reports/$FOUND_CAT/rescue" 409
+
+echo
+echo "== Reports: list / search / nearby =="
+req GET /api/reports 200
+req GET "/api/reports/$LOST" 200
+req GET "/api/reports/search?type=LOST&animalType=dog&city=tun" 200
+req GET "/api/reports/search?status=OPEN&color=black" 200
+req GET "/api/reports/search?type=BIRD" 400
+req GET "/api/reports/search?status=LOST_IN_SPACE" 400
+req GET "/api/reports/nearby?lat=36.8065&lng=10.1815&radiusKm=5" 200
+req GET "/api/reports/nearby?lat=36.8065&lng=10.1815&radiusKm=5&type=FOUND" 200
+req GET "/api/reports/nearby?lat=36.8065" 400
+req GET "/api/reports/nearby?lat=36.8&lng=10.1&radiusKm=0" 400
+req GET "/api/reports/nearby?lat=abc&lng=10.1" 400
+
+echo
+echo "== Sightings =="
+req POST "/api/reports/$LOST/sightings" 201 '{"observerId":"u5","latitude":36.80,"longitude":10.17,"comment":"near the market","evidences":[{"type":"PHOTO","fileUrl":"http://img/1.jpg","score":0.8}]}'
+SIGHT=$(json id)
+req POST "/api/reports/$LOST/sightings" 400 '{"comment":"no observer"}'
+req POST "/api/reports/$LOST/sightings" 400 '{"observerId":"u5","seenAt":"2099-01-01T10:00:00"}'
+req POST /api/reports/999999/sightings 404 '{"observerId":"u5"}'
+req GET  "/api/reports/$LOST/sightings" 200
+req GET  "/api/sightings/$SIGHT" 200
+req PUT  "/api/sightings/$SIGHT" 200 '{"observerId":"u5","latitude":36.80,"longitude":10.17,"comment":"near the central market"}'
+
+echo
+echo "== Evidences on a sighting =="
+req POST "/api/sightings/$SIGHT/evidences" 201 '{"type":"VIDEO","fileUrl":"http://vid/1.mp4"}'
+EV_S=$(json id)
+req POST "/api/sightings/$SIGHT/evidences" 400 '{"type":"PHOTO"}'
+req POST "/api/sightings/$SIGHT/evidences" 400 '{"type":"PHOTO","fileUrl":"x","score":5}'
+req GET  "/api/sightings/$SIGHT/evidences" 200
+req GET  "/api/evidences/$EV_S" 200
+req PUT  "/api/evidences/$EV_S" 200 '{"type":"VIDEO","fileUrl":"http://vid/1-hd.mp4","score":0.9}'
+req DELETE "/api/evidences/$EV_S" 204
+req GET  "/api/evidences/$EV_S" 404
+
+echo
+echo "== Ownership claims (on the FOUND report) =="
+req POST "/api/reports/$FOUND/claims" 201 '{"claimantId":"u1","message":"This is my dog Rex","evidences":[{"type":"VET_RECORD","fileUrl":"http://doc/vet.pdf"}]}'
+CLAIM=$(json id)
+req POST "/api/reports/$FOUND/claims" 409 '{"claimantId":"u1","evidences":[{"type":"PHOTO","fileUrl":"http://img/2.jpg"}]}'
+req POST "/api/reports/$FOUND/claims" 400 '{"claimantId":"u9"}'
+req POST "/api/reports/$LOST/claims" 409 '{"claimantId":"u9","evidences":[{"type":"PHOTO","fileUrl":"http://img/3.jpg"}]}'
+req POST "/api/reports/$FOUND/claims" 201 '{"claimantId":"u7","evidences":[{"type":"PHOTO","fileUrl":"http://img/4.jpg"}]}'
+CLAIM2=$(json id)
+req GET  "/api/reports/$FOUND/claims" 200
+req GET  "/api/claims/$CLAIM" 200
+req PUT  "/api/claims/$CLAIM" 200 '{"message":"This is my dog Rex, he has a microchip"}'
+req POST "/api/claims/$CLAIM/evidences" 201 '{"type":"MICROCHIP","fileUrl":"http://doc/chip.pdf"}'
+req GET  "/api/claims/$CLAIM/evidences" 200
+CLAIM2_EV=$(curl -s "$BASE/api/claims/$CLAIM2/evidences" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d)[0].id))')
+req DELETE "/api/evidences/$CLAIM2_EV" 409
+
+echo
+echo "== Matches =="
+req GET "/api/matches/$LOST" 200
+MATCH=$(json id)
+echo "        best score: $(json score)"
+req GET "/api/matches/$FOUND_CAT" 204
+req GET /api/matches/999999 404
+req PUT "/api/matches/$MATCH/confirm" 200
+req PUT "/api/matches/$MATCH/confirm" 409
+
+echo
+echo "== Accept / reject claims =="
+req PUT "/api/claims/$CLAIM/accept" 200
+req GET "/api/claims/$CLAIM2" 200
+echo "        other claim is now: $(json status)  (expected REJECTED)"
+req PUT "/api/claims/$CLAIM2/accept" 409
+req DELETE "/api/claims/$CLAIM" 409
+req DELETE "/api/claims/$CLAIM2" 204
+
+echo
+echo "== Status =="
+req PUT "/api/reports/$FOUND/status" 400 '{"status":"FLYING"}'
+req PUT "/api/reports/$FOUND/status" 400 '{}'
+req PUT "/api/reports/$FOUND/status" 200 '{"status":"RECOVERED"}'
+req PUT "/api/reports/$FOUND/status" 409 '{"status":"RECOVERED"}'
+req PUT /api/reports/999999/status 404 '{"status":"CLOSED"}'
+req POST "/api/reports/$FOUND/claims" 409 '{"claimantId":"u8","evidences":[{"type":"PHOTO","fileUrl":"http://img/5.jpg"}]}'
+
+echo
+echo "== Deletes (children are removed with the report) =="
+req DELETE "/api/sightings/$SIGHT" 204
+req GET    "/api/sightings/$SIGHT" 404
+req DELETE "/api/found-reports/$FOUND" 204
+req GET    "/api/found-reports/$FOUND" 404
+req DELETE "/api/lost-reports/$LOST" 204
+req DELETE "/api/found-reports/$FOUND_CAT" 204
+
+rm -f "$TMP"
+echo
+echo "Result: $PASS passed, $FAIL failed"
+
+

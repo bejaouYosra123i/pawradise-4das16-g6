@@ -9,6 +9,7 @@ import tn.esprit.adoption.dto.ClaimDto;
 import tn.esprit.adoption.dto.ReportDto;
 
 import java.util.List;
+import java.util.Map;
 
 @FeignClient(
         name = "lost-and-found-service",
@@ -20,12 +21,13 @@ public interface LostAndFoundClient {
     @GetMapping("/api/found-reports/{id}")
     ReportDto getFoundReport(@PathVariable("id") Long id);
 
-    @PutMapping("/api/found-reports/{id}")
-    ReportDto updateFoundReport(@PathVariable("id") Long id, @RequestBody ReportDto report);
-
     @GetMapping("/api/reports")
     List<ReportDto> getAllReports();
 
     @GetMapping("/api/reports/{reportId}/claims")
     List<ClaimDto> getClaims(@PathVariable("reportId") Long reportId);
+
+    /** Body : {"status":"CLOSED"} */
+    @PutMapping("/api/reports/{id}/status")
+    ReportDto updateReportStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body);
 }

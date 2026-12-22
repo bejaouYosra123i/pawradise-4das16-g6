@@ -38,7 +38,7 @@ public class CandidatureController {
         return service.findById(id);
     }
 
-    @PutMapping("/candidatures/{id}")
+    @PatchMapping("/candidatures/{id}")
     public Candidature update(@PathVariable Long id, @RequestBody Candidature data) {
         return service.update(id, data);
     }

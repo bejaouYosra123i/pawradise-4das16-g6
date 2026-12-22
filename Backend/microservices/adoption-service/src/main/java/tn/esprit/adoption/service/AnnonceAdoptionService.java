@@ -8,6 +8,8 @@ import tn.esprit.adoption.dto.ReportDto;
 import tn.esprit.adoption.entity.AnnonceAdoption;
 import tn.esprit.adoption.exception.ResourceNotFoundException;
 import tn.esprit.adoption.repository.AnnonceAdoptionRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +21,7 @@ public class AnnonceAdoptionService {
 
     private final AnnonceAdoptionRepository repository;
     private final RapportResolver rapportResolver;
+    private final VaccinationResolver vaccinationResolver;
 
     @Transactional(readOnly = true)
     public List<AnnonceAdoption> findAll() {
@@ -53,6 +56,18 @@ public class AnnonceAdoptionService {
         if (annonce.getDateAnnonce() == null) {
             annonce.setDateAnnonce(LocalDate.now());
         }
+
+        // Vérification synchrone : l'animal est-il vacciné ?
+        Boolean vaccine = vaccinationResolver.estVaccineAJour(annonce.getIdAnimal());
+        if (Boolean.FALSE.equals(vaccine)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "L'animal " + annonce.getIdAnimal()
+                            + " n'est pas à jour de ses vaccinations : annonce refusée");
+        }
+        // Si vaccine == null → vetcare indisponible → on accepte (dégradation douce)
+        // Si vaccine == true → OK
+
         return repository.save(annonce);
     }
 

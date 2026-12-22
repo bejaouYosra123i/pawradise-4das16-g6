@@ -8,4 +8,6 @@ import java.util.List;
 public interface AnnonceAdoptionRepository extends JpaRepository<AnnonceAdoption, Long> {
 
     List<AnnonceAdoption> findByDisponibleTrue();
+
+    boolean existsByIdAnimalAndDisponibleTrue(String idAnimal);
 }

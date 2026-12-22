@@ -1,0 +1,1089 @@
+﻿===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\AdoptionApplication.java
+package tn.esprit.adoption;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+
+@SpringBootApplication
+@EnableFeignClients
+@EnableDiscoveryClient
+public class AdoptionApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(AdoptionApplication.class, args);
+	}
+
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\config\RabbitMQConfig.java
+package tn.esprit.adoption.config;
+
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class RabbitMQConfig {
+
+    public static final String EXCHANGE = "pawradise.events";
+    public static final String ROUTING_KEY_ADOPTION_COMPLETED = "adoption.completed";
+
+    @Bean
+    public TopicExchange pawradiseExchange() {
+        return new TopicExchange(EXCHANGE);
+    }
+
+    @Bean
+    public MessageConverter messageConverter() {
+        return new JacksonJsonMessageConverter();
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\controller\AnnonceAdoptionController.java
+package tn.esprit.adoption.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import tn.esprit.adoption.entity.AnnonceAdoption;
+import tn.esprit.adoption.service.AnnonceAdoptionService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/annonces")
+@RequiredArgsConstructor
+public class AnnonceAdoptionController {
+
+    private final AnnonceAdoptionService service;
+
+    @GetMapping
+    public List<AnnonceAdoption> getAll(@RequestParam(required = false) Boolean disponible) {
+        return Boolean.TRUE.equals(disponible) ? service.findDisponibles() : service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public AnnonceAdoption getById(@PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<AnnonceAdoption> create(@Valid @RequestBody AnnonceAdoption annonce) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(annonce));
+    }
+
+    @PutMapping("/{id}")
+    public AnnonceAdoption update(@PathVariable Long id, @Valid @RequestBody AnnonceAdoption annonce) {
+        return service.update(id, annonce);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+
+    @PatchMapping("/{id}/publier")
+    public AnnonceAdoption publier(@PathVariable Long id) {
+        return service.publier(id);
+    }
+
+    @PatchMapping("/{id}/cloturer")
+    public AnnonceAdoption cloturer(@PathVariable Long id) {
+        return service.cloturer(id);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\controller\CandidatureController.java
+package tn.esprit.adoption.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import tn.esprit.adoption.entity.Candidature;
+import tn.esprit.adoption.entity.StatutCandidature;
+import tn.esprit.adoption.service.CandidatureService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class CandidatureController {
+
+    private final CandidatureService service;
+
+    @PostMapping("/annonces/{annonceId}/candidatures")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Candidature create(@PathVariable Long annonceId, @Valid @RequestBody Candidature data) {
+        return service.create(annonceId, data);
+    }
+
+    @GetMapping("/candidatures")
+    public List<Candidature> getAll() {
+        return service.findAll();
+    }
+
+    @GetMapping("/annonces/{annonceId}/candidatures")
+    public List<Candidature> getByAnnonce(@PathVariable Long annonceId) {
+        return service.findByAnnonce(annonceId);
+    }
+
+    @GetMapping("/candidatures/{id}")
+    public Candidature getById(@PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    @PutMapping("/candidatures/{id}")
+    public Candidature update(@PathVariable Long id, @RequestBody Candidature data) {
+        return service.update(id, data);
+    }
+
+    @PatchMapping("/candidatures/{id}/statut")
+    public Candidature changerStatut(@PathVariable Long id, @RequestParam StatutCandidature statut) {
+        return service.changerStatut(id, statut);
+    }
+
+    @DeleteMapping("/candidatures/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\AnnonceAdoption.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import lombok.*;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class AnnonceAdoption {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    private String idAnimal;
+
+    @NotBlank
+    private String idRefuge;
+
+    @Column(length = 2000)
+    private String description;
+
+    private LocalDate dateAnnonce;
+
+    private boolean disponible = true;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "annonce", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Candidature> candidatures = new ArrayList<>();
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\Candidature.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+public class Candidature {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    private String idCandidat;
+
+    @Column(length = 2000)
+    private String message;
+
+    private LocalDate dateDepot;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private StatutCandidature statut = StatutCandidature.EN_ATTENTE;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "annonce_id")
+    @JsonIgnore
+    private AnnonceAdoption annonce;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "candidature", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Evaluation> evaluations = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "candidature", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Rencontre> rencontres = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToOne(mappedBy = "candidature", cascade = CascadeType.ALL, orphanRemoval = true)
+    private ContratAdoption contrat;
+
+    @PrePersist
+    void prePersist() {
+        if (statut == null) {
+            statut = StatutCandidature.EN_ATTENTE;
+        }
+        if (dateDepot == null) {
+            dateDepot = LocalDate.now();
+        }
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\ContratAdoption.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class ContratAdoption {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private LocalDate dateSignature;
+
+    @Column(length = 2000)
+    private String conditions;
+
+    private boolean signe;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "candidature_id", unique = true)
+    @JsonIgnore
+    private Candidature candidature;
+
+    @OneToMany(mappedBy = "contrat", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SuiviPostAdoption> suivis = new ArrayList<>();
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\Evaluation.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+
+@Entity
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class Evaluation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String idEvaluateur;
+    private Double note;
+
+    @Column(length = 2000)
+    private String commentaire;
+
+    private LocalDate dateEvaluation;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "candidature_id")
+    @JsonIgnore
+    private Candidature candidature;
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\Rencontre.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class Rencontre {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private LocalDateTime dateHeure;
+    private String lieu;
+    private boolean effectuee;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "candidature_id")
+    @JsonIgnore
+    private Candidature candidature;
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\StatutCandidature.java
+package tn.esprit.adoption.entity;
+
+public enum StatutCandidature {
+    EN_ATTENTE, EN_EXAMEN, APPROUVEE, REFUSEE, ANNULEE
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\entity\SuiviPostAdoption.java
+package tn.esprit.adoption.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+
+@Entity
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class SuiviPostAdoption {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private LocalDate dateSuivi;
+    private String etatAnimal;
+
+    @Column(length = 2000)
+    private String commentaire;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "contrat_id")
+    @JsonIgnore
+    private ContratAdoption contrat;
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\event\AdoptionCompletedEvent.java
+package tn.esprit.adoption.event;
+
+import java.time.LocalDate;
+
+public record AdoptionCompletedEvent(
+        Long annonceId,
+        Long candidatureId,
+        String idAnimal,
+        String idRefuge,
+        String idCandidat,
+        LocalDate dateAdoption
+) {
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\event\AdoptionEventPublisher.java
+package tn.esprit.adoption.event;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.stereotype.Component;
+import tn.esprit.adoption.config.RabbitMQConfig;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AdoptionEventPublisher {
+
+    private final RabbitTemplate rabbitTemplate;
+
+    public void publishAdoptionCompleted(AdoptionCompletedEvent event) {
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.ROUTING_KEY_ADOPTION_COMPLETED,
+                event
+        );
+        log.info("Ã‰vÃ©nement AdoptionCompleted publiÃ© : candidature {} / animal {}",
+                event.candidatureId(), event.idAnimal());
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\exception\BusinessException.java
+package tn.esprit.adoption.exception;
+
+public class BusinessException extends RuntimeException {
+
+    public BusinessException(String message) {
+        super(message);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\exception\GlobalExceptionHandler.java
+package tn.esprit.adoption.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(errors);
+    }
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("error", String.valueOf(ex.getMostSpecificCause().getMessage())));
+    }
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<Map<String, String>> handleBusiness(BusinessException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\exception\ResourceNotFoundException.java
+package tn.esprit.adoption.exception;
+
+public class ResourceNotFoundException extends RuntimeException {
+
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\repository\AnnonceAdoptionRepository.java
+package tn.esprit.adoption.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.adoption.entity.AnnonceAdoption;
+
+import java.util.List;
+
+public interface AnnonceAdoptionRepository extends JpaRepository<AnnonceAdoption, Long> {
+
+    List<AnnonceAdoption> findByDisponibleTrue();
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\repository\CandidatureRepository.java
+package tn.esprit.adoption.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.adoption.entity.Candidature;
+
+import java.util.List;
+
+public interface CandidatureRepository extends JpaRepository<Candidature, Long> {
+    List<Candidature> findByAnnonceId(Long annonceId);
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\service\AnnonceAdoptionService.java
+package tn.esprit.adoption.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.adoption.entity.AnnonceAdoption;
+import tn.esprit.adoption.exception.ResourceNotFoundException;
+import tn.esprit.adoption.repository.AnnonceAdoptionRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AnnonceAdoptionService {
+
+    private final AnnonceAdoptionRepository repository;
+
+    @Transactional(readOnly = true)
+    public List<AnnonceAdoption> findAll() {
+        return repository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AnnonceAdoption> findDisponibles() {
+        return repository.findByDisponibleTrue();
+    }
+
+    @Transactional(readOnly = true)
+    public AnnonceAdoption findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Annonce introuvable : " + id));
+    }
+
+    public AnnonceAdoption create(AnnonceAdoption annonce) {
+        annonce.setId(null);
+        if (annonce.getDateAnnonce() == null) {
+            annonce.setDateAnnonce(LocalDate.now());
+        }
+        return repository.save(annonce);
+    }
+
+    public AnnonceAdoption update(Long id, AnnonceAdoption data) {
+        AnnonceAdoption existing = findById(id);
+        existing.setIdAnimal(data.getIdAnimal());
+        existing.setIdRefuge(data.getIdRefuge());
+        existing.setDescription(data.getDescription());
+        existing.setDisponible(data.isDisponible());
+        return repository.save(existing);
+    }
+
+    public void delete(Long id) {
+        repository.delete(findById(id));
+    }
+
+    public AnnonceAdoption publier(Long id) {
+        AnnonceAdoption annonce = findById(id);
+        annonce.setDisponible(true);
+        return repository.save(annonce);
+    }
+
+    public AnnonceAdoption cloturer(Long id) {
+        AnnonceAdoption annonce = findById(id);
+        annonce.setDisponible(false);
+        return repository.save(annonce);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\adoption-service\src\main\java\tn\esprit\adoption\service\CandidatureService.java
+package tn.esprit.adoption.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tn.esprit.adoption.entity.AnnonceAdoption;
+import tn.esprit.adoption.entity.Candidature;
+import tn.esprit.adoption.entity.StatutCandidature;
+import tn.esprit.adoption.event.AdoptionCompletedEvent;
+import tn.esprit.adoption.event.AdoptionEventPublisher;
+import tn.esprit.adoption.exception.ResourceNotFoundException;
+import tn.esprit.adoption.repository.AnnonceAdoptionRepository;
+import tn.esprit.adoption.repository.CandidatureRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class CandidatureService {
+
+    private final CandidatureRepository repository;
+    private final AnnonceAdoptionRepository annonceRepository;
+    private final AdoptionEventPublisher eventPublisher;
+
+    public Candidature create(Long annonceId, Candidature data) {
+        AnnonceAdoption annonce = annonceRepository.findById(annonceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Annonce introuvable : " + annonceId));
+        if (!annonce.isDisponible()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Annonce non disponible");
+        }
+        data.setId(null);
+        data.setAnnonce(annonce);
+        data.setDateDepot(LocalDate.now());
+        data.setStatut(StatutCandidature.EN_ATTENTE);
+        return repository.save(data);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Candidature> findAll() {
+        return repository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Candidature> findByAnnonce(Long annonceId) {
+        if (!annonceRepository.existsById(annonceId)) {
+            throw new ResourceNotFoundException("Annonce introuvable : " + annonceId);
+        }
+        return repository.findByAnnonceId(annonceId);
+    }
+
+    @Transactional(readOnly = true)
+    public Candidature findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable : " + id));
+    }
+
+    public Candidature update(Long id, Candidature data) {
+        Candidature existing = findById(id);
+        if (data.getIdCandidat() != null) existing.setIdCandidat(data.getIdCandidat());
+        if (data.getMessage() != null) existing.setMessage(data.getMessage());
+        return repository.save(existing);
+    }
+
+    public Candidature changerStatut(Long id, StatutCandidature nouveau) {
+        Candidature c = findById(id);
+        StatutCandidature actuel = c.getStatut() == null
+                ? StatutCandidature.EN_ATTENTE
+                : c.getStatut();
+
+        boolean ok = false;
+        if (actuel == StatutCandidature.EN_ATTENTE) {
+            ok = nouveau == StatutCandidature.EN_EXAMEN
+                    || nouveau == StatutCandidature.ANNULEE;
+        } else if (actuel == StatutCandidature.EN_EXAMEN) {
+            ok = nouveau == StatutCandidature.APPROUVEE
+                    || nouveau == StatutCandidature.REFUSEE
+                    || nouveau == StatutCandidature.ANNULEE;
+        }
+
+        if (!ok) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Transition interdite : " + actuel + " -> " + nouveau);
+        }
+
+        c.setStatut(nouveau);
+        Candidature saved = repository.save(c);
+
+        if (nouveau == StatutCandidature.APPROUVEE) {
+            AnnonceAdoption annonce = saved.getAnnonce();
+            annonce.setDisponible(false);
+            annonceRepository.save(annonce);
+
+            try {
+                eventPublisher.publishAdoptionCompleted(new AdoptionCompletedEvent(
+                        annonce.getId(),
+                        saved.getId(),
+                        annonce.getIdAnimal(),
+                        annonce.getIdRefuge(),
+                        saved.getIdCandidat(),
+                        LocalDate.now()
+                ));
+            } catch (Exception e) {
+                log.error("Ã‰chec de publication de AdoptionCompleted : {}", e.getMessage());
+            }
+        }
+        return saved;
+    }
+
+    public void delete(Long id) {
+        repository.delete(findById(id));
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\AdoptionClient.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.AnnonceAdoptionDto;
+import com.pawradise.lostandfoundservice.dto.CandidatureDto;
+import com.pawradise.lostandfoundservice.dto.CreateAnnonceRequest;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@FeignClient(name = "adoption-service", dismiss404 = true, fallbackFactory = AdoptionClientFallbackFactory.class)
+public interface AdoptionClient {
+
+    @PostMapping("/api/annonces")
+    AnnonceAdoptionDto createAnnonce(@RequestBody CreateAnnonceRequest request);
+
+    @GetMapping("/api/annonces")
+    List<AnnonceAdoptionDto> getAllAnnonces();
+
+    @GetMapping("/api/annonces/{id}")
+    AnnonceAdoptionDto getAnnonce(@PathVariable("id") Long id);
+
+    @PatchMapping("/api/annonces/{id}/cloturer")
+    AnnonceAdoptionDto cloturerAnnonce(@PathVariable("id") Long id);
+
+    @GetMapping("/api/annonces/{annonceId}/candidatures")
+    List<CandidatureDto> getCandidatures(@PathVariable("annonceId") Long annonceId);
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\AdoptionClientFallbackFactory.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.AnnonceAdoptionDto;
+import com.pawradise.lostandfoundservice.dto.CandidatureDto;
+import com.pawradise.lostandfoundservice.dto.CreateAnnonceRequest;
+import com.pawradise.lostandfoundservice.exception.ServiceUnavailableException;
+import org.springframework.cloud.openfeign.FallbackFactory;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+@Component
+public class AdoptionClientFallbackFactory implements FallbackFactory<AdoptionClient> {
+
+    @Override
+    public AdoptionClient create(Throwable cause) {
+        return new AdoptionClient() {
+            @Override
+            public AnnonceAdoptionDto createAnnonce(CreateAnnonceRequest request) {
+                throw new ServiceUnavailableException("Adoption service unavailable", cause);
+            }
+
+            @Override
+            public List<AnnonceAdoptionDto> getAllAnnonces() {
+                throw new ServiceUnavailableException("Adoption service unavailable", cause);
+            }
+
+            @Override
+            public AnnonceAdoptionDto getAnnonce(Long id) {
+                throw new ServiceUnavailableException("Adoption service unavailable", cause);
+            }
+
+            @Override
+            public AnnonceAdoptionDto cloturerAnnonce(Long id) {
+                throw new ServiceUnavailableException("Adoption service unavailable", cause);
+            }
+
+            @Override
+            public List<CandidatureDto> getCandidatures(Long annonceId) {
+                throw new ServiceUnavailableException("Adoption service unavailable", cause);
+            }
+        };
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\AnimalRescueClient.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.RescueMissionDto;
+import com.pawradise.lostandfoundservice.dto.RescueRequestResponseDto;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
+
+@FeignClient(name = "animal-rescue-service", fallbackFactory = AnimalRescueClientFallbackFactory.class)
+public interface AnimalRescueClient {
+
+    @GetMapping("/api/rescue/requests")
+    List<RescueRequestResponseDto> getRequests(@RequestParam(value = "status", required = false) String status);
+
+    @GetMapping("/api/rescue/missions")
+    List<RescueMissionDto> getMissions(@RequestParam(value = "status", required = false) String status);
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\AnimalRescueClientFallbackFactory.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.RescueMissionDto;
+import com.pawradise.lostandfoundservice.dto.RescueRequestResponseDto;
+import com.pawradise.lostandfoundservice.exception.ServiceUnavailableException;
+import org.springframework.cloud.openfeign.FallbackFactory;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+@Component
+public class AnimalRescueClientFallbackFactory implements FallbackFactory<AnimalRescueClient> {
+
+    @Override
+    public AnimalRescueClient create(Throwable cause) {
+        return new AnimalRescueClient() {
+            @Override
+            public List<RescueRequestResponseDto> getRequests(String status) {
+                throw new ServiceUnavailableException("Animal Rescue service unavailable", cause);
+            }
+
+            @Override
+            public List<RescueMissionDto> getMissions(String status) {
+                throw new ServiceUnavailableException("Animal Rescue service unavailable", cause);
+            }
+        };
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\VetCareClient.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.MedicalRecordDto;
+import com.pawradise.lostandfoundservice.dto.VaccinationStatusDto;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
+@FeignClient(name = "vetcare-service", dismiss404 = true, fallbackFactory = VetCareClientFallbackFactory.class)
+public interface VetCareClient {
+
+    @GetMapping("/api/vetcare/animals/{animalId}/medical-record")
+    MedicalRecordDto getMedicalRecord(@PathVariable("animalId") Long animalId);
+
+    @GetMapping("/api/vetcare/animals/{animalId}/vaccination-status")
+    VaccinationStatusDto getVaccinationStatus(@PathVariable("animalId") Long animalId);
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\feignClient\VetCareClientFallbackFactory.java
+package com.pawradise.lostandfoundservice.feignClient;
+
+import com.pawradise.lostandfoundservice.dto.MedicalRecordDto;
+import com.pawradise.lostandfoundservice.dto.VaccinationStatusDto;
+import com.pawradise.lostandfoundservice.exception.ServiceUnavailableException;
+import org.springframework.cloud.openfeign.FallbackFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class VetCareClientFallbackFactory implements FallbackFactory<VetCareClient> {
+
+    @Override
+    public VetCareClient create(Throwable cause) {
+        return new VetCareClient() {
+            @Override
+            public MedicalRecordDto getMedicalRecord(Long animalId) {
+                throw new ServiceUnavailableException("VetCare service unavailable", cause);
+            }
+
+            @Override
+            public VaccinationStatusDto getVaccinationStatus(Long animalId) {
+                throw new ServiceUnavailableException("VetCare service unavailable", cause);
+            }
+        };
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\controller\ReportController.java
+package com.pawradise.lostandfoundservice.controller;
+
+import com.pawradise.lostandfoundservice.dto.HandoverResult;
+import com.pawradise.lostandfoundservice.dto.NearbyReport;
+import com.pawradise.lostandfoundservice.entity.Report;
+import com.pawradise.lostandfoundservice.enums.CaseStatus;
+import com.pawradise.lostandfoundservice.enums.HandoverDecision;
+import com.pawradise.lostandfoundservice.service.HandoverService;
+import com.pawradise.lostandfoundservice.service.ReportService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Endpoints shared by lost and found reports: list, search, nearby, status.
+ * Sightings -> SightingController, claims -> OwnershipClaimController.
+ */
+@RestController
+@RequestMapping("/api/reports")
+public class ReportController {
+
+    private final ReportService service;
+    private final HandoverService handoverService;
+
+    public ReportController(ReportService service, HandoverService handoverService) {
+        this.service = service;
+        this.handoverService = handoverService;
+    }
+
+    @GetMapping
+    public List<Report> findAll() {
+        return service.findAll();
+    }
+
+    // GET /api/reports/search?type=LOST&animalType=dog&color=black&city=tunis&status=OPEN -> 200, 400
+    @GetMapping("/search")
+    public List<Report> search(@RequestParam(required = false) String type,
+                               @RequestParam(required = false) String animalType,
+                               @RequestParam(required = false) String breed,
+                               @RequestParam(required = false) String color,
+                               @RequestParam(required = false) String size,
+                               @RequestParam(required = false) String city,
+                               @RequestParam(required = false) String status) {
+        return service.search(type, animalType, breed, color, size, city, status);
+    }
+
+    // GET /api/reports/nearby?lat=36.8&lng=10.18&radiusKm=5&type=FOUND -> 200, 400
+    @GetMapping("/nearby")
+    public List<NearbyReport> nearby(@RequestParam(required = false) Double lat,
+                                     @RequestParam(required = false) Double lng,
+                                     @RequestParam(required = false) Double radiusKm,
+                                     @RequestParam(required = false) String type) {
+        return service.nearby(lat, lng, radiusKm, type);
+    }
+
+    @GetMapping("/{id}")
+    public Report findById(@PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    // PUT /api/reports/{id}/status  body: {"status":"RECOVERED"} -> 200, 400, 404, 409
+    @PutMapping("/{id}/status")
+    public Report updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        return service.updateStatus(id, body.get("status"));
+    }
+
+    @PutMapping("/{id}/handover")
+    public ResponseEntity<HandoverResult> handover(@PathVariable Long id) {
+        HandoverResult result = handoverService.evaluate(id);
+        if (result.decision() == HandoverDecision.BLOCKED) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\controller\FoundReportController.java
+package com.pawradise.lostandfoundservice.controller;
+
+import com.pawradise.lostandfoundservice.dto.AdoptionTransferResult;
+import com.pawradise.lostandfoundservice.entity.FoundReport;
+import com.pawradise.lostandfoundservice.service.AdoptionTransferService;
+import com.pawradise.lostandfoundservice.service.FoundReportService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/found-reports")
+public class FoundReportController {
+
+    private final FoundReportService service;
+    private final AdoptionTransferService adoptionTransferService;
+
+    public FoundReportController(FoundReportService service, AdoptionTransferService adoptionTransferService) {
+        this.service = service;
+        this.adoptionTransferService = adoptionTransferService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public FoundReport create(@RequestBody FoundReport report) {
+        return service.create(report);
+    }
+
+    @GetMapping
+    public List<FoundReport> findAll() {
+        return service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public FoundReport findById(@PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    @PutMapping("/{id}")
+    public FoundReport update(@PathVariable Long id, @RequestBody FoundReport report) {
+        return service.update(id, report);
+    }
+
+    @PostMapping("/{id}/transfer-to-adoption")
+    public AdoptionTransferResult transferToAdoption(@PathVariable Long id) {
+        return adoptionTransferService.transfer(id);
+    }
+
+    @PostMapping("/{id}/rescue")
+    public FoundReport requestRescue(@PathVariable Long id) {
+        return service.requestRescue(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\dto\AnnonceAdoptionDto.java
+package com.pawradise.lostandfoundservice.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record AnnonceAdoptionDto(
+        Long id,
+        String idAnimal,
+        String idRefuge,
+        String description,
+        String dateAnnonce,
+        Boolean disponible
+) {}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\lost-and-found-service\src\main\java\com\pawradise\lostandfoundservice\dto\CreateAnnonceRequest.java
+package com.pawradise.lostandfoundservice.dto;
+
+public record CreateAnnonceRequest(
+        String idAnimal,
+        String idRefuge,
+        String description,
+        Boolean disponible
+) {}
+===== C:\Users\Gobji\Projets\pawradise-4das16-g6\Backend\microservices\marketplace-service\src\main\java\tn\esprit\marketplace\controller\ProductController.java
+package tn.esprit.marketplace.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.marketplace.dto.AnimalRecommendationResponse;
+import tn.esprit.marketplace.dto.ProductRequest;
+import tn.esprit.marketplace.dto.ProductResponse;
+import tn.esprit.marketplace.entity.enums.TargetAnimal;
+import tn.esprit.marketplace.service.ProductService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductService productService;
+
+    @PostMapping
+    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(productService.create(request));
+    }
+
+    @GetMapping
+    public List<ProductResponse> findAll(
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long sellerId,
+            @RequestParam(required = false) TargetAnimal targetAnimal,
+            @RequestParam(required = false) String search) {
+        return productService.findAll(categoryId, sellerId, targetAnimal, search);
+    }
+
+    @GetMapping("/{id}")
+    public ProductResponse findById(@PathVariable Long id) {
+        return productService.findById(id);
+    }
+
+    @GetMapping("/recommendations/{animalId}")
+    public AnimalRecommendationResponse recommendForAnimal(
+            @PathVariable Long animalId,
+            @RequestParam(required = false) TargetAnimal targetAnimal) {
+        return productService.recommendForAnimal(animalId, targetAnimal);
+    }
+
+    @PutMapping("/{id}")
+    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+        return productService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        productService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -20,6 +20,7 @@ import tn.esprit.adoption.repository.CandidatureRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -33,6 +34,10 @@ public class CandidatureService {
     private final RapportResolver rapportResolver;
     private final LostAndFoundClient lostAndFoundClient;
 
+    /**
+     * noRollbackFor : si on clôture l'annonce puis qu'on refuse la candidature (409),
+     * la clôture doit quand même être enregistrée.
+     */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public Candidature create(Long annonceId, Candidature data) {
         AnnonceAdoption annonce = annonceRepository.findById(annonceId)
@@ -41,7 +46,7 @@ public class CandidatureService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Annonce non disponible");
         }
 
-        verifierDisponibiliteLostAndFound(annonce);
+        verifierRapportLostAndFound(annonce);
 
         data.setId(null);
         data.setAnnonce(annonce);
@@ -50,32 +55,51 @@ public class CandidatureService {
         return repository.save(data);
     }
 
-    private void verifierDisponibiliteLostAndFound(AnnonceAdoption annonce) {
+    /**
+     * Synchrone 1-à-1 : avant d'accepter une candidature sur une annonce issue de lost-and-found,
+     * on vérifie que le rapport est encore ouvert et sans réclamation de propriétaire.
+     * Si lost-and-found est indisponible, on accepte la candidature (on ne bloque pas l'utilisateur).
+     */
+    private void verifierRapportLostAndFound(AnnonceAdoption annonce) {
+        if (!rapportResolver.estLostAndFound(annonce)) {
+            return;
+        }
         ReportDto rapport = rapportResolver.trouver(annonce);
         if (rapport == null) {
+            log.warn("Rapport lost-and-found introuvable pour l'annonce {} : contrôle ignoré", annonce.getId());
             return;
         }
 
-        String statutRapport = rapport.status();
-        if ("CLOSED".equalsIgnoreCase(statutRapport) || "RECOVERED".equalsIgnoreCase(statutRapport)) {
-            annonce.setDisponible(false);
-            annonceRepository.save(annonce);
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Annonce clôturée : le rapport lost-and-found est déjà " + statutRapport);
+        String motif = null;
+        if (estTermine(rapport.status())) {
+            motif = "Le rapport lost-and-found est déjà " + rapport.status();
+        } else if (aReclamationActive(claimsOuVide(rapport.id()))) {
+            motif = "Une réclamation de propriétaire est en cours sur ce rapport";
         }
 
-        if (rapport.id() != null) {
-            List<ClaimDto> claims = lostAndFoundClient.getClaims(rapport.id());
-            boolean reclamationActive = claims != null && claims.stream()
-                    .anyMatch(c -> "PENDING".equalsIgnoreCase(c.status())
-                            || "ACCEPTED".equalsIgnoreCase(c.status()));
-            if (reclamationActive) {
-                annonce.setDisponible(false);
-                annonceRepository.save(annonce);
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Annonce clôturée : une réclamation de propriétaire est en cours ou acceptée");
-            }
+        if (motif != null) {
+            annonce.setDisponible(false);
+            annonceRepository.save(annonce);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, motif + " : annonce clôturée");
         }
+    }
+
+    private List<ClaimDto> claimsOuVide(Long reportId) {
+        try {
+            List<ClaimDto> claims = lostAndFoundClient.getClaims(reportId);
+            return claims == null ? List.of() : claims;
+        } catch (Exception e) {
+            log.warn("Réclamations illisibles pour le rapport {} : {}", reportId, e.getMessage());
+            return List.of();
+        }
+    }
+
+    private static boolean aReclamationActive(List<ClaimDto> claims) {
+        return claims.stream().anyMatch(c -> "PENDING".equals(c.status()) || "ACCEPTED".equals(c.status()));
+    }
+
+    private static boolean estTermine(String status) {
+        return "CLOSED".equals(status) || "RECOVERED".equals(status);
     }
 
     @Transactional(readOnly = true)
@@ -104,7 +128,6 @@ public class CandidatureService {
         return repository.save(existing);
     }
 
-    @Transactional(noRollbackFor = ResponseStatusException.class)
     public Candidature changerStatut(Long id, StatutCandidature nouveau) {
         Candidature c = findById(id);
         StatutCandidature actuel = c.getStatut() == null
@@ -127,7 +150,14 @@ public class CandidatureService {
         }
 
         if (nouveau == StatutCandidature.APPROUVEE) {
-            synchroniserApprobationAvecLostAndFound(c.getAnnonce());
+            AnnonceAdoption annonce = c.getAnnonce();
+            // Une seule adoption possible par annonce
+            if (!annonce.isDisponible()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Annonce déjà clôturée : adoption impossible");
+            }
+            // Synchrone 1-à-1 : contrôle puis clôture du rapport côté lost-and-found
+            synchroniserRapport(annonce);
         }
 
         c.setStatut(nouveau);
@@ -138,14 +168,12 @@ public class CandidatureService {
             annonce.setDisponible(false);
             annonceRepository.save(annonce);
 
+            // Les autres candidatures encore actives sont refusées
             repository.findByAnnonceId(annonce.getId()).stream()
-                    .filter(autre -> !autre.getId().equals(saved.getId()))
-                    .filter(autre -> autre.getStatut() == StatutCandidature.EN_ATTENTE
-                            || autre.getStatut() == StatutCandidature.EN_EXAMEN)
-                    .forEach(autre -> {
-                        autre.setStatut(StatutCandidature.REFUSEE);
-                        repository.save(autre);
-                    });
+                    .filter(o -> !o.getId().equals(saved.getId()))
+                    .filter(o -> o.getStatut() == StatutCandidature.EN_ATTENTE
+                            || o.getStatut() == StatutCandidature.EN_EXAMEN)
+                    .forEach(o -> o.setStatut(StatutCandidature.REFUSEE));
 
             try {
                 eventPublisher.publishAdoptionCompleted(new AdoptionCompletedEvent(
@@ -163,34 +191,32 @@ public class CandidatureService {
         return saved;
     }
 
-    private void synchroniserApprobationAvecLostAndFound(AnnonceAdoption annonce) {
-        ReportDto rapport = rapportResolver.trouver(annonce);
-        if (rapport == null || rapport.id() == null) {
+    /**
+     * Avant d'approuver une adoption issue de lost-and-found :
+     * - le rapport doit exister, être ouvert et sans réclamation active (sinon 409),
+     * - puis il est clôturé côté lost-and-found.
+     * Si lost-and-found est indisponible, on refuse l'approbation (503) pour rester cohérent.
+     */
+    private void synchroniserRapport(AnnonceAdoption annonce) {
+        if (!rapportResolver.estLostAndFound(annonce)) {
             return;
         }
-
-        if ("RECOVERED".equalsIgnoreCase(rapport.status())) {
-            annonce.setDisponible(false);
-            annonceRepository.save(annonce);
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Approbation impossible : le rapport lost-and-found est déjà RECOVERED");
+        ReportDto rapport = rapportResolver.trouver(annonce);
+        if (rapport == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Rapport lost-and-found introuvable ou service indisponible : approbation impossible");
         }
-
+        if (estTermine(rapport.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le rapport lost-and-found est déjà " + rapport.status());
+        }
         List<ClaimDto> claims = lostAndFoundClient.getClaims(rapport.id());
-        boolean reclamationActive = claims != null && claims.stream()
-                .anyMatch(c -> "PENDING".equalsIgnoreCase(c.status())
-                        || "ACCEPTED".equalsIgnoreCase(c.status()));
-        if (reclamationActive) {
-            annonce.setDisponible(false);
-            annonceRepository.save(annonce);
+        if (claims != null && aReclamationActive(claims)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Approbation impossible : une réclamation propriétaire est en cours ou acceptée");
+                    "Une réclamation de propriétaire est en cours : adoption impossible");
         }
-
-        if (!"CLOSED".equalsIgnoreCase(rapport.status())) {
-            ReportDto rapportCloture = rapport.withStatus("CLOSED");
-            lostAndFoundClient.updateFoundReport(rapport.id(), rapportCloture);
-        }
+        lostAndFoundClient.updateReportStatus(rapport.id(), Map.of("status", "CLOSED"));
+        log.info("Rapport lost-and-found {} clôturé suite à l'adoption (annonce {})", rapport.id(), annonce.getId());
     }
 
     public void delete(Long id) {
