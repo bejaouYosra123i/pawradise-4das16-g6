@@ -1,0 +1,8 @@
+/* Only what Lost & Found styles do not already cover */
+.vetcare-page .filter-controls { flex-wrap: wrap; }
+.vetcare-page .card-title-row h2 { margin: 0; font-size: 18px; }
+.vetcare-page .card-description { margin: 0; }
+.vetcare-page .vet-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vet-state { margin: 20px 0; }
+.vet-form { display: grid; gap: 14px; }
+.vet-form input { width: 100%; padding: 10px 12px; border: 1px solid #d5deea; border-radius: 12px; }
