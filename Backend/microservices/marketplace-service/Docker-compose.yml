@@ -1,3 +1,4 @@
+
 services:
   marketplace-db:
     image: postgres:16
@@ -18,5 +19,18 @@ services:
       - "5672:5672"
       - "15672:15672"
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak
+    command: ["start-dev"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
 volumes:
   marketplace-data:
+  keycloak-data:

@@ -19,6 +19,9 @@ import tn.esprit.marketplace.repository.SellerNotificationRepository;
 import tn.esprit.marketplace.service.SellerService;
 
 import java.util.List;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import tn.esprit.marketplace.dto.SellerProfileRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/sellers")
@@ -29,25 +32,45 @@ public class SellerController {
     private final SellerNotificationRepository notificationRepository;
 
     @PostMapping
-    public ResponseEntity<SellerResponse> create(@Valid @RequestBody SellerRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(sellerService.create(request));
-    }
+    public ResponseEntity<SellerResponse> create(
+            @Valid @RequestBody SellerProfileRequest request,
+            JwtAuthenticationToken authentication) {
 
+        SellerRequest secureRequest = new SellerRequest(
+                authentication.getToken().getSubject(),
+                request.shopName(),
+                request.email()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(sellerService.create(secureRequest));
+    }
     @GetMapping
     public List<SellerResponse> findAll() {
         return sellerService.findAll();
     }
 
     @GetMapping("/{id}")
-    public SellerResponse findById(@PathVariable Long id) {
-        return sellerService.findById(id);
-    }
+    public SellerResponse findById(
+            @PathVariable Long id,
+            JwtAuthenticationToken authentication) {
 
+        return verifyOwner(id, authentication);
+    }
     @PutMapping("/{id}")
-    public SellerResponse update(@PathVariable Long id, @Valid @RequestBody SellerRequest request) {
-        return sellerService.update(id, request);
-    }
+    public SellerResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody SellerProfileRequest request,
+            JwtAuthenticationToken authentication) {
 
+        SellerResponse seller = verifyOwner(id, authentication);
+
+        return sellerService.update(id, new SellerRequest(
+                seller.userId(),
+                request.shopName(),
+                request.email()
+        ));
+    }
     @PutMapping("/{id}/activate")
     public SellerResponse activate(@PathVariable Long id) {
         return sellerService.activate(id);
@@ -59,13 +82,46 @@ public class SellerController {
     }
 
     @GetMapping("/{id}/notifications")
-    public List<SellerNotification> getNotifications(@PathVariable Long id) {
-        return notificationRepository.findBySellerIdOrderByCreatedAtDesc(id);
+    public List<SellerNotification> getNotifications(
+            @PathVariable Long id,
+            JwtAuthenticationToken authentication) {
+
+        verifyOwner(id, authentication);
+
+        return notificationRepository
+                .findBySellerIdOrderByCreatedAtDesc(id);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         sellerService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+    private SellerResponse verifyOwner(
+            Long id, JwtAuthenticationToken authentication) {
+
+        SellerResponse seller = sellerService.findById(id);
+
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin && !seller.userId().equals(
+                authentication.getToken().getSubject())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Acces interdit a cette boutique"
+            );
+        }
+
+        return seller;
+    }
+    @GetMapping("/me")
+    public SellerResponse getMyShop(
+            JwtAuthenticationToken authentication) {
+
+        return sellerService.findByUserId(
+                authentication.getToken().getSubject());
     }
 }

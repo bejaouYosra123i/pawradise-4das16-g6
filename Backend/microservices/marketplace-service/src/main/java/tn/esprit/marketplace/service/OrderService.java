@@ -38,6 +38,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
+import tn.esprit.marketplace.entity.enums.SellerStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -56,6 +57,7 @@ public class OrderService {
     private final DonationClient donationClient;
     private final AnimalRescueClient animalRescueClient;
     private final MarketplaceEventPublisher eventPublisher;
+    private final SellerService sellerService;
 
     // Panier -> commande
     public OrderResponse checkout(String userId, CheckoutRequest request) {
@@ -90,7 +92,8 @@ public class OrderService {
             throw new IllegalStateException("La candidature " + request.candidatureId()
                     + " n'est pas approuvee (statut : " + candidature.statut() + ")");
         }
-        if (candidature.idCandidat() != null && !candidature.idCandidat().equals(request.userId())) {
+        if (candidature.idCandidat() == null
+                || !candidature.idCandidat().equals(request.userId())) {
             throw new IllegalStateException("L'utilisateur " + request.userId()
                     + " ne correspond pas au candidat de cette adoption");
         }
@@ -268,6 +271,10 @@ public class OrderService {
 
     // Le stock baisse en meme temps que la ligne est ajoutee
     private void addLine(Order order, Product product, int quantity) {
+        if (product.getSeller().getStatus() != SellerStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "La boutique de ce produit n'est pas active");
+        }
         product.decreaseStock(quantity);
         order.addItem(product, quantity);
         if (product.isLowStock()) {

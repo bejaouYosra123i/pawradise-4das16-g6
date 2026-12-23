@@ -17,6 +17,7 @@ import java.util.List;
 public class SellerService {
 
     private final SellerRepository sellerRepository;
+    private final KeycloakAdminService keycloakAdminService;
 
     public SellerResponse create(SellerRequest request) {
         if (sellerRepository.findByUserId(request.userId()).isPresent()) {
@@ -47,19 +48,37 @@ public class SellerService {
     }
 
     public SellerResponse activate(Long id) {
+
         Seller seller = getEntity(id);
+
+        keycloakAdminService.assignSellerRole(
+                seller.getUserId());
+
         seller.activate();
+
         return toResponse(sellerRepository.save(seller));
     }
 
     public SellerResponse suspend(Long id) {
+
         Seller seller = getEntity(id);
+
+        keycloakAdminService.removeSellerRole(
+                seller.getUserId());
+
         seller.suspend();
+
         return toResponse(sellerRepository.save(seller));
     }
 
     public void delete(Long id) {
-        sellerRepository.delete(getEntity(id));
+
+        Seller seller = getEntity(id);
+
+        keycloakAdminService.removeSellerRole(
+                seller.getUserId());
+
+        sellerRepository.delete(seller);
     }
 
     private Seller getEntity(Long id) {
@@ -69,5 +88,14 @@ public class SellerService {
 
     private SellerResponse toResponse(Seller s) {
         return new SellerResponse(s.getId(), s.getUserId(), s.getShopName(), s.getEmail(), s.getStatus());
+    }
+    @Transactional(readOnly = true)
+    public SellerResponse findByUserId(String userId) {
+
+        return sellerRepository.findByUserId(userId)
+                .map(this::toResponse)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Aucune boutique pour cet utilisateur"));
     }
 }

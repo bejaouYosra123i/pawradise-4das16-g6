@@ -22,6 +22,7 @@ import tn.esprit.marketplace.entity.enums.TargetAnimal;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import tn.esprit.marketplace.entity.enums.SellerStatus;
 
 @Entity
 @Table(name = "products")
@@ -90,7 +91,9 @@ public class Product {
     }
 
     public boolean isAvailable() {
-        return stockQuantity > 0;
+        return stockQuantity > 0
+                && seller != null
+                && seller.getStatus() == SellerStatus.ACTIVE;
     }
 
     public void decreaseStock(int qty) {

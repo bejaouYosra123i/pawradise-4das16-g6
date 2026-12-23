@@ -20,17 +20,28 @@ import tn.esprit.marketplace.entity.enums.TargetAnimal;
 import tn.esprit.marketplace.service.ProductService;
 
 import java.util.List;
-
+import tn.esprit.marketplace.service.SellerService;
+import tn.esprit.marketplace.dto.SellerResponse;
+import tn.esprit.marketplace.entity.enums.SellerStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
 public class ProductController {
 
     private final ProductService productService;
+    private final SellerService sellerService;
 
     @PostMapping
-    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(productService.create(request));
+    public ResponseEntity<ProductResponse> create(
+            @Valid @RequestBody ProductRequest request,
+            JwtAuthenticationToken authentication) {
+
+        verifySeller(request.sellerId(), authentication);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(productService.create(request));
     }
 
     @GetMapping
@@ -55,13 +66,52 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+    public ProductResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductRequest request,
+            JwtAuthenticationToken authentication) {
+
+        ProductResponse product = productService.findById(id);
+
+        verifySeller(product.sellerId(), authentication);
+
         return productService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            JwtAuthenticationToken authentication) {
+
+        ProductResponse product = productService.findById(id);
+
+        verifySeller(product.sellerId(), authentication);
+
         productService.delete(id);
+
         return ResponseEntity.noContent().build();
+    }
+    private void verifySeller(
+            Long sellerId,
+            JwtAuthenticationToken authentication) {
+
+        SellerResponse seller = sellerService.findById(sellerId);
+
+        if (!seller.userId().equals(
+                authentication.getToken().getSubject())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Vous ne possedez pas cette boutique"
+            );
+        }
+
+        if (seller.status() != SellerStatus.ACTIVE) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Votre boutique n'est pas active"
+            );
+        }
     }
 }
