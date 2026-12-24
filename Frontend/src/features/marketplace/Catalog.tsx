@@ -206,7 +206,14 @@ export function Catalog() {
         <div className="panel error" role="alert">
           <h2>Catalog unavailable</h2>
           <p>{apiMessage(products.error)}</p>
-          <button className="btn secondary" type="button" onClick={() => products.refetch()}>
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={() => {
+              void products.refetch();
+              if (categories.isError) void categories.refetch();
+            }}
+          >
             Retry
           </button>
         </div>

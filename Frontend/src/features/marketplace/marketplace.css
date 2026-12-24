@@ -4,6 +4,15 @@
   animation: mpFadeIn 0.25s ease-out;
 }
 
+.mp-shell a:focus-visible,
+.mp-shell button:focus-visible,
+.mp-shell input:focus-visible,
+.mp-shell select:focus-visible,
+.mp-shell textarea:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
 @keyframes mpFadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -20,13 +29,18 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 10px 16px;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
   box-shadow: 0 6px 20px rgba(24, 36, 51, 0.06);
 }
 
-.mp-subnav {
+.mp-shell .mp-subnav {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: flex-start;
+  flex-direction: row;
+  flex-basis: auto;
+  order: 0;
   gap: 6px;
   flex-wrap: wrap;
 }
@@ -105,9 +119,9 @@
   grid-template-columns: 1.3fr 1fr;
   gap: 24px;
   align-items: center;
-  padding: 32px 36px;
+  padding: 26px 32px;
   border-radius: 24px;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
   background: linear-gradient(125deg, #162231 0%, #24364d 62%, #b94500 135%);
   color: #fff;
   box-shadow: 0 18px 42px rgba(22, 34, 49, 0.18);
@@ -411,9 +425,15 @@
 }
 
 /* Product Detail */
-.mp-breadcrumb {
+.mp-shell .mp-breadcrumb {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
+  justify-content: flex-start;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-basis: auto;
+  order: 0;
   gap: 8px;
   font-size: 13px;
   color: var(--text);
@@ -621,9 +641,13 @@
   align-items: start;
 }
 
-.mp-side {
+.mp-shell .mp-side {
   display: flex;
+  flex: none;
+  justify-content: flex-start;
   flex-direction: column;
+  flex-basis: auto;
+  order: 0;
   gap: 6px;
   background: #182433;
   color: #e2e8f0;
@@ -944,6 +968,30 @@
   }
 }
 
+/* Override global nav hiding/stacking rules from styles.css at <= 1150px */
+@media (max-width: 1150px) {
+  .mp-shell .mp-subnav {
+    display: flex;
+    flex-direction: row;
+    flex-basis: auto;
+    order: 0;
+    justify-content: flex-start;
+  }
+  .mp-shell .mp-breadcrumb {
+    display: flex;
+    flex-direction: row;
+    flex-basis: auto;
+    order: 0;
+    justify-content: flex-start;
+  }
+  .mp-shell .mp-side {
+    display: flex;
+    flex-direction: column;
+    flex-basis: auto;
+    order: 0;
+  }
+}
+
 @media (max-width: 960px) {
   .mp-hero {
     grid-template-columns: 1fr;
@@ -952,7 +1000,7 @@
   .mp-dash {
     grid-template-columns: 1fr;
   }
-  .mp-side {
+  .mp-shell .mp-side {
     position: static;
     flex-direction: row;
     overflow-x: auto;
@@ -960,7 +1008,7 @@
   .mp-side-brand {
     display: none;
   }
-  .mp-side a {
+  .mp-shell .mp-side a {
     white-space: nowrap;
   }
   .mp-filters {
@@ -974,6 +1022,10 @@
 }
 
 @media (max-width: 680px) {
+  .mp-topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
   .mp-grid {
     grid-template-columns: 1fr;
   }

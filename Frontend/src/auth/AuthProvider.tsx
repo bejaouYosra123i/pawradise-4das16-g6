@@ -60,7 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       stop = true;
       window.clearInterval(timer);
-      setAccessTokenProvider(null);
     };
   }, []);
 
