@@ -19,10 +19,25 @@ npm run lint
 npm test
 ```
 
+## Authentification locale avec Keycloak
+
+Le Keycloak de développement est déjà déclaré dans le Compose Marketplace. Depuis la racine du dépôt, définissez localement `KEYCLOAK_ADMIN_PASSWORD`, puis démarrez-le :
+
+```powershell
+$env:KEYCLOAK_ADMIN_PASSWORD = "<mot-de-passe-local>"
+docker compose -f Backend/microservices/marketplace-service/Docker-compose.yml up -d keycloak
+```
+
+Dans `http://localhost:8180`, créez ou sélectionnez le realm `pawradise`, puis configurez le client frontend `pawradise-frontend` en client public OpenID Connect avec Standard Flow, Authorization Code et PKCE `S256`. Pour le lancement Vite, ajoutez `http://localhost:5173/*` aux URI de redirection et `http://localhost:5173` aux origines Web. Copiez `.env.example` en `.env` si les valeurs locales par défaut ne conviennent pas.
+
+Pour Animal Rescue, créez les rôles realm `USER`, `RESCUE_SERVICE` et `ADMIN`, puis attribuez `USER` à un utilisateur ordinaire de test. Un utilisateur connecté avec `USER` peut créer une demande; les opérations de gestion exigent `RESCUE_SERVICE` ou `ADMIN`. Marketplace utilise ses propres rôles, notamment `BUYER`, `SELLER` et `DONATION_SERVICE`; ils ne sont pas requis pour Animal Rescue.
+
+Pour les commandes Animal Rescue envoyées à Marketplace, créez aussi le client confidentiel `animal-rescue-service`, activez son compte de service et attribuez-lui le rôle realm `RESCUE_SERVICE`. Définissez son secret local comme `KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET` dans l’environnement de lancement du service. Le secret n'est pas stocké dans Git. Marketplace peut également demander `KEYCLOAK_ADMIN_CLIENT_SECRET` pour synchroniser les vendeurs.
+
+L'interface impose la connexion Keycloak et ajoute le jeton Bearer aux appels via la Gateway. La Gateway et Animal Rescue valident le jeton. L'authentification des autres microservices et la propagation de jetons par les appels Feign d'Adoption restent à configurer séparément.
+
 ## Organisation
 
-`src/api/http.ts` centralise fetch, erreurs et détection des indisponibilités. `src/ui/App.tsx` contient la navigation et les pages de module, les données sont interrogées via TanStack Query. Le contrat documenté se trouve dans `docs/API-CONTRACT.md`.
-
-Le backend ne fournit pas de mécanisme d’authentification. Le profil local conserve nom, e-mail et téléphone dans le navigateur; il n’identifie pas l’utilisateur auprès des microservices. Les fonctions qui nécessitent cette identité restent indisponibles.
+`src/api/http.ts` centralise fetch, erreurs, jeton Bearer et détection des indisponibilités. `src/ui/App.tsx` contient la navigation et les pages de module, les données sont interrogées via TanStack Query. Le contrat documenté se trouve dans `docs/API-CONTRACT.md`.
 
 Pour ajouter un module, documenter d’abord ses routes/DTO dans `docs/API-CONTRACT.md`, puis ajouter sa route de gateway, ses fonctions typées dans `src/api/` et ses écrans React, avec états de chargement, vide et erreur.
