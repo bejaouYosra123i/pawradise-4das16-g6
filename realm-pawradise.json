@@ -1,0 +1,52 @@
+{
+  "realm": "pawradise",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Utilisateur standard" },
+      { "name": "ADMIN", "description": "Administrateur" },
+      { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
+      { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pawradise-frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "adoption-service",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "secret": "adoption-secret",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "animal-rescue-service",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "secret": "rescue-secret",
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "testuser",
+      "enabled": true,
+      "email": "test@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "test" }],
+      "realmRoles": ["USER"]
+    }
+  ]
+}

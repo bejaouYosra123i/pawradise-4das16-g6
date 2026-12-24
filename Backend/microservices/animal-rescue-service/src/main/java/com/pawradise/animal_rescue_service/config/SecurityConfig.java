@@ -32,6 +32,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/rescue/missions", "/api/rescue/missions/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/rescue/requests")
                         .hasAnyRole("USER", "RESCUE_SERVICE", "ADMIN")
                         .requestMatchers("/api/rescue/**").hasAnyRole("RESCUE_SERVICE", "ADMIN")
