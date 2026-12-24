@@ -54,12 +54,12 @@ export function CartPage() {
         try {
           await marketplaceApi.pay(order.id);
           await queryClient.invalidateQueries({ queryKey: ['mp-orders', auth.userId] });
-          setToast({ message: `Commande #${order.id} validee et payee.`, kind: 'success' });
+          setToast({ message: `Order #${order.id} confirmed and paid.`, kind: 'success' });
         } catch (err) {
-          setToast({ message: `Commande #${order.id} creee, paiement en attente : ${apiMessage(err)}`, kind: 'error' });
+          setToast({ message: `Order #${order.id} created, payment pending: ${apiMessage(err)}`, kind: 'error' });
         }
       } else {
-        setToast({ message: `Commande #${order.id} confirmee (paiement a la livraison).`, kind: 'success' });
+        setToast({ message: `Order #${order.id} confirmed (cash on delivery).`, kind: 'success' });
       }
       window.setTimeout(() => navigate('/boutique/commandes'), 900);
     },
@@ -69,7 +69,7 @@ export function CartPage() {
   const handleCheckout = (event: React.FormEvent) => {
     event.preventDefault();
     if (!shippingAddress.trim()) {
-      setAddressError('Adresse de livraison obligatoire.');
+      setAddressError('Shipping address is required.');
       return;
     }
     setAddressError(undefined);
@@ -81,50 +81,50 @@ export function CartPage() {
   return (
     <Guard
       allowed={allowed}
-      title="Acces au panier restreint"
+      title="Restricted cart access"
       text={
         auth.authenticated
-          ? 'Votre role actuel ne dispose pas des droits acheteur/vendeur pour utiliser le panier.'
-          : 'Connectez-vous pour consulter votre panier et passer commande.'
+          ? 'Your current role does not have buyer/seller permissions to use the cart.'
+          : 'Sign in to view your cart and place an order.'
       }
       action={
         !auth.authenticated ? (
           <button type="button" className="btn primary" onClick={auth.login}>
-            Connexion
+            Sign in
           </button>
         ) : undefined
       }
     >
       <header className="module-head">
         <div>
-          <span className="eyebrow">Espace acheteur</span>
-          <h1>Mon panier</h1>
-          <p>Verifiez vos articles et validez votre commande en toute securite.</p>
+          <span className="eyebrow">Buyer space</span>
+          <h1>My cart</h1>
+          <p>Review your items and complete your order securely.</p>
         </div>
         <Link className="btn secondary" to="/boutique">
-          Continuer mes achats
+          Continue shopping
         </Link>
       </header>
 
-      {cart.isLoading && <div className="panel loading">Chargement du panier...</div>}
+      {cart.isLoading && <div className="panel loading">Loading cart...</div>}
       {cart.isError && (
         <div className="panel error" role="alert">
-          <h2>Impossible de charger le panier</h2>
+          <h2>Unable to load cart</h2>
           <p>{apiMessage(cart.error)}</p>
           <button type="button" className="btn secondary" onClick={() => cart.refetch()}>
-            Reessayer
+            Retry
           </button>
         </div>
       )}
 
       {cart.isSuccess && items.length === 0 && (
         <Empty
-          title="Votre panier est vide"
-          text="Explorez le catalogue PAWRADISE pour ajouter des produits."
+          title="Your cart is empty"
+          text="Explore the PAWRADISE catalog to add products."
           action={
             <Link className="btn primary" to="/boutique">
               <ShoppingCart size={16} style={{ marginRight: 6 }} />
-              Parcourir la boutique
+              Browse marketplace
             </Link>
           }
         />
@@ -133,7 +133,7 @@ export function CartPage() {
       {cart.isSuccess && items.length > 0 && (
         <div className="mp-cart-layout">
           <section className="panel" style={{ margin: 0 }}>
-            <h2 style={{ marginTop: 0 }}>Articles ({items.length})</h2>
+            <h2 style={{ marginTop: 0 }}>Items ({items.length})</h2>
             {items.map((item) => (
               <div key={item.id} className="mp-cart-item">
                 <div style={{ display: 'grid', gap: 4 }}>
@@ -141,7 +141,7 @@ export function CartPage() {
                     {item.productName}
                   </Link>
                   <span className="muted" style={{ fontSize: 13 }}>
-                    Prix unitaire : <Price value={item.unitPrice} />
+                    Unit price: <Price value={item.unitPrice} />
                   </span>
                 </div>
 
@@ -151,16 +151,16 @@ export function CartPage() {
                       type="button"
                       disabled={qtyMutation.isPending}
                       onClick={() => qtyMutation.mutate({ item, next: item.quantity - 1 })}
-                      aria-label="Diminuer la quantite"
+                      aria-label="Decrease quantity"
                     >
-                      −
+                      -
                     </button>
                     <span>{item.quantity}</span>
                     <button
                       type="button"
                       disabled={qtyMutation.isPending}
                       onClick={() => qtyMutation.mutate({ item, next: item.quantity + 1 })}
-                      aria-label="Augmenter la quantite"
+                      aria-label="Increase quantity"
                     >
                       +
                     </button>
@@ -175,7 +175,7 @@ export function CartPage() {
                     className="btn secondary mp-btn-sm"
                     disabled={qtyMutation.isPending}
                     onClick={() => qtyMutation.mutate({ item, next: 0 })}
-                    aria-label={`Supprimer ${item.productName}`}
+                    aria-label={`Remove ${item.productName}`}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -185,27 +185,27 @@ export function CartPage() {
           </section>
 
           <section className="panel" style={{ margin: 0 }}>
-            <h2 style={{ marginTop: 0 }}>Validation de commande</h2>
+            <h2 style={{ marginTop: 0 }}>Order checkout</h2>
             <div className="mp-summary-row">
-              <span>Sous-total</span>
+              <span>Subtotal</span>
               <Price value={cart.data.total} />
             </div>
             <div className="mp-summary-row mp-summary-total">
-              <span>Total a payer</span>
+              <span>Total due</span>
               <Price value={cart.data.total} />
             </div>
 
             <form onSubmit={handleCheckout} style={{ display: 'grid', gap: 14, marginTop: 16 }}>
-              <Field label="Adresse de livraison" required error={addressError}>
+              <Field label="Shipping address" required error={addressError}>
                 <input
                   value={shippingAddress}
                   onChange={(e) => setShippingAddress(e.target.value)}
-                  placeholder="Ex: 14 Avenue Habib Bourguiba, Tunis"
+                  placeholder="e.g. 14 Avenue Habib Bourguiba, Tunis"
                 />
               </Field>
 
               <div className="form-field">
-                <span>Mode de paiement</span>
+                <span>Payment method</span>
                 <div className="mp-pay-methods">
                   <button
                     type="button"
@@ -213,8 +213,8 @@ export function CartPage() {
                     onClick={() => setPaymentMethod('CARD_TEST')}
                   >
                     <CreditCard size={18} color="var(--orange)" />
-                    <strong>Carte simulee</strong>
-                    <span>Validation immediate</span>
+                    <strong>Test Card</strong>
+                    <span>Instant confirmation</span>
                   </button>
                   <button
                     type="button"
@@ -222,15 +222,15 @@ export function CartPage() {
                     onClick={() => setPaymentMethod('CASH_ON_DELIVERY')}
                   >
                     <Truck size={18} color="var(--orange)" />
-                    <strong>A la livraison</strong>
-                    <span>Especes a reception</span>
+                    <strong>Cash on Delivery</strong>
+                    <span>Pay upon receipt</span>
                   </button>
                 </div>
               </div>
 
               <button type="submit" className="btn primary" disabled={checkoutMutation.isPending}>
                 <CreditCard size={16} style={{ marginRight: 8 }} />
-                {checkoutMutation.isPending ? 'Validation en cours...' : 'Confirmer la commande'}
+                {checkoutMutation.isPending ? 'Confirming...' : 'Confirm order'}
               </button>
             </form>
           </section>

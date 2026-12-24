@@ -34,12 +34,12 @@ export function Catalog() {
 
   const addMutation = useMutation({
     mutationFn: (productId: number) => {
-      if (!auth.userId) throw new Error('Connexion requise');
+      if (!auth.userId) throw new Error('Sign-in required');
       return marketplaceApi.addCartItem(auth.userId, { productId, quantity: 1 });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-cart', auth.userId] });
-      setToast({ message: 'Produit ajoute au panier.', kind: 'success' });
+      setToast({ message: 'Product added to cart.', kind: 'success' });
     },
     onError: (err: unknown) => {
       setToast({ message: apiMessage(err), kind: 'error' });
@@ -79,26 +79,26 @@ export function Catalog() {
         <div>
           <span className="mp-hero-eyebrow">
             <Sparkles size={14} />
-            PAWRADISE · Marketplace Officielle
+            PAWRADISE · Official Marketplace
           </span>
-          <h1>Tout pour le bien-etre de vos compagnons.</h1>
+          <h1>Everything for your companions' well-being.</h1>
           <p>
-            Commandez aupres des boutiques verifiees PAWRADISE : alimentation, accessoires et soins livres partout en
-            Tunisie, avec suivi en temps reel.
+            Order from verified PAWRADISE shops: nutrition, accessories, and care delivered across Tunisia with
+            real-time tracking.
           </p>
           <div className="actions">
             {auth.authenticated ? (
               <Link className="btn primary" to="/boutique/devenir-vendeur">
                 <Store size={16} style={{ marginRight: 7 }} />
-                {auth.hasRole('SELLER') ? 'Gerer ma boutique' : 'Ouvrir une boutique'}
+                {auth.hasRole('SELLER') ? 'Manage my shop' : 'Open a shop'}
               </Link>
             ) : (
               <button className="btn primary" type="button" onClick={auth.login}>
-                Se connecter pour commander
+                Sign in to order
               </button>
             )}
             <a className="btn secondary" href="#mp-catalogue">
-              Explorer les produits
+              Browse products
             </a>
           </div>
         </div>
@@ -106,30 +106,30 @@ export function Catalog() {
         <div className="mp-hero-stats">
           <div className="mp-hero-stat">
             <strong>{rawList.length}</strong>
-            <span>Produits references</span>
+            <span>Listed products</span>
           </div>
           <div className="mp-hero-stat">
             <strong>{counts.available}</strong>
-            <span>En stock immediat</span>
+            <span>In stock now</span>
           </div>
           <div className="mp-hero-stat">
             <strong>{categoryList.length}</strong>
-            <span>Categories actives</span>
+            <span>Active categories</span>
           </div>
           <div className="mp-hero-stat">
             <strong>{counts.shops}</strong>
-            <span>Boutique(s) partenaire(s)</span>
+            <span>Partner shop(s)</span>
           </div>
         </div>
       </section>
 
-      <div id="mp-catalogue" className="mp-chip-bar" aria-label="Filtres rapides par categorie">
+      <div id="mp-catalogue" className="mp-chip-bar" aria-label="Quick category filters">
         <button
           type="button"
           className={`mp-chip ${categoryId === '' ? 'active' : ''}`}
           onClick={() => setCategoryId('')}
         >
-          Tout le catalogue
+          All products
         </button>
         {categoryList.map((cat) => (
           <button
@@ -151,17 +151,17 @@ export function Catalog() {
         }}
       >
         <label>
-          Recherche
+          Search
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Croquettes, laisse, jouet..."
+            placeholder="Kibble, leash, toy..."
           />
         </label>
         <label>
-          Categorie
+          Category
           <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-            <option value="">Toutes</option>
+            <option value="">All</option>
             {categoryList.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -172,7 +172,7 @@ export function Catalog() {
         <label>
           Animal
           <select value={animal} onChange={(event) => setAnimal(event.target.value)}>
-            <option value="">Tous</option>
+            <option value="">All</option>
             {animals.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
@@ -181,20 +181,20 @@ export function Catalog() {
           </select>
         </label>
         <label>
-          Trier par
+          Sort by
           <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
-            <option value="default">Pertinence</option>
-            <option value="price-asc">Prix croissant</option>
-            <option value="price-desc">Prix decroissant</option>
-            <option value="available">Disponibles d'abord</option>
+            <option value="default">Relevance</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="available">Available first</option>
           </select>
         </label>
         <div className="mp-card-actions">
           <button className="btn primary mp-btn-sm" type="submit">
-            Filtrer
+            Filter
           </button>
           {hasFilters && (
-            <button className="btn secondary mp-btn-sm" type="button" onClick={resetFilters} title="Reinitialiser">
+            <button className="btn secondary mp-btn-sm" type="button" onClick={resetFilters} title="Reset filters">
               <RotateCcw size={15} />
             </button>
           )}
@@ -204,21 +204,21 @@ export function Catalog() {
       {products.isLoading && <SkeletonGrid />}
       {products.isError && (
         <div className="panel error" role="alert">
-          <h2>Catalogue indisponible</h2>
+          <h2>Catalog unavailable</h2>
           <p>{apiMessage(products.error)}</p>
           <button className="btn secondary" type="button" onClick={() => products.refetch()}>
-            Reessayer
+            Retry
           </button>
         </div>
       )}
       {products.isSuccess && list.length === 0 && (
         <Empty
-          title="Aucun produit"
-          text="Aucun article ne correspond a ces filtres dans la base Marketplace."
+          title="No products found"
+          text="No items match these filters in the Marketplace catalog."
           action={
             hasFilters ? (
               <button type="button" className="btn secondary" onClick={resetFilters}>
-                Voir tout le catalogue
+                View full catalog
               </button>
             ) : undefined
           }
@@ -227,7 +227,7 @@ export function Catalog() {
       {products.isSuccess && list.length > 0 && (
         <>
           <p className="muted" style={{ fontSize: 13.5 }}>
-            {list.length} produit(s) affiche(s), dont {counts.available} disponible(s)
+            {list.length} product(s) shown, {counts.available} available
           </p>
           <div className="mp-grid">
             {list.map((product) => (
@@ -260,10 +260,10 @@ function ProductCard({
 }) {
   const stockClass = !product.available ? 'off' : product.lowStock ? 'low' : 'ok';
   const stockText = !product.available
-    ? 'Rupture'
+    ? 'Out of stock'
     : product.lowStock
-      ? `Plus que ${product.stockQuantity}`
-      : 'En stock';
+      ? `Only ${product.stockQuantity} left`
+      : 'In stock';
 
   return (
     <article className="mp-card">
@@ -273,13 +273,13 @@ function ProductCard({
         <span className={`mp-stock-pill ${stockClass}`}>{stockText}</span>
       </Link>
       <div className="mp-card-body">
-        <span className="mp-card-category">{product.categoryName || 'Catalogue'}</span>
+        <span className="mp-card-category">{product.categoryName || 'Catalog'}</span>
         <h2>
           <Link to={`/boutique/produit/${product.id}`}>{product.name}</Link>
         </h2>
         <div className="mp-shop-line">
           <Store size={13} color="var(--orange)" />
-          <span>{product.shopName || 'Boutique PAWRADISE'}</span>
+          <span>{product.shopName || 'PAWRADISE Shop'}</span>
         </div>
         <div className="mp-card-footer">
           <Price value={product.price} />
@@ -290,10 +290,10 @@ function ProductCard({
                 className="btn primary mp-btn-sm"
                 disabled={adding}
                 onClick={onAdd}
-                aria-label={`Ajouter ${product.name} au panier`}
+                aria-label={`Add ${product.name} to cart`}
               >
                 <ShoppingBag size={14} style={{ marginRight: 5 }} />
-                {adding ? '...' : 'Ajouter'}
+                {adding ? '...' : 'Add'}
               </button>
             )}
             <Link className="btn secondary mp-btn-sm" to={`/boutique/produit/${product.id}`}>

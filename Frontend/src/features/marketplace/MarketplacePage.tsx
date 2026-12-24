@@ -27,8 +27,8 @@ export default function MarketplacePage() {
   });
 
   useEffect(() => {
-    const onUnauthorized = () => setAuthToast('Session expiree ou connexion requise (401).');
-    const onForbidden = () => setAuthToast('Acces refuse pour votre role (403).');
+    const onUnauthorized = () => setAuthToast('Session expired or sign-in required (401).');
+    const onForbidden = () => setAuthToast('Access denied for your role (403).');
     window.addEventListener('pawradise-unauthorized', onUnauthorized);
     window.addEventListener('pawradise-forbidden', onForbidden);
     return () => {
@@ -42,22 +42,22 @@ export default function MarketplacePage() {
   return (
     <section className="mp-shell">
       <div className="mp-topbar">
-        <nav className="mp-subnav" aria-label="Navigation Marketplace">
+        <nav className="mp-subnav" aria-label="Marketplace navigation">
           <NavLink to="/boutique" end className={({ isActive }) => (isActive ? 'active' : '')}>
             <ShoppingBag size={16} />
-            <span>Catalogue</span>
+            <span>Catalog</span>
           </NavLink>
 
           {canCart && (
             <>
               <NavLink to="/boutique/panier" className={({ isActive }) => (isActive ? 'active' : '')}>
                 <ShoppingCart size={16} />
-                <span>Panier</span>
+                <span>Cart</span>
                 {cartCount > 0 && <span className="mp-badge-count">{cartCount}</span>}
               </NavLink>
               <NavLink to="/boutique/commandes" className={({ isActive }) => (isActive ? 'active' : '')}>
                 <ClipboardList size={16} />
-                <span>Mes commandes</span>
+                <span>My orders</span>
               </NavLink>
             </>
           )}
@@ -66,11 +66,11 @@ export default function MarketplacePage() {
             <>
               <NavLink to="/boutique/livraison" className={({ isActive }) => (isActive ? 'active' : '')}>
                 <PackageCheck size={16} />
-                <span>Livraison</span>
+                <span>Delivery</span>
               </NavLink>
               <NavLink to="/boutique/devenir-vendeur" className={({ isActive }) => (isActive ? 'active' : '')}>
                 <Store size={16} />
-                <span>{auth.hasRole('SELLER') ? 'Statut boutique' : 'Ouvrir une boutique'}</span>
+                <span>{auth.hasRole('SELLER') ? 'Shop status' : 'Open a shop'}</span>
               </NavLink>
             </>
           )}
@@ -78,7 +78,7 @@ export default function MarketplacePage() {
           {auth.hasRole('SELLER') && (
             <NavLink to="/boutique/vendeur" className={({ isActive }) => (isActive ? 'active' : '')}>
               <Store size={16} />
-              <span>Espace vendeur</span>
+              <span>Seller dashboard</span>
             </NavLink>
           )}
 
@@ -92,7 +92,7 @@ export default function MarketplacePage() {
 
         {auth.authenticated ? (
           <div className="mp-user-pill">
-            <span>{auth.name || auth.email || 'Connecte'}</span>
+            <span>{auth.name || auth.email || 'Signed in'}</span>
             {auth.roles
               .filter((r) => r === 'BUYER' || r === 'SELLER' || r === 'ADMIN')
               .map((role) => (
@@ -103,7 +103,7 @@ export default function MarketplacePage() {
           </div>
         ) : (
           <button type="button" className="btn secondary mp-btn-sm" onClick={auth.login}>
-            Se connecter
+            Sign in
           </button>
         )}
       </div>

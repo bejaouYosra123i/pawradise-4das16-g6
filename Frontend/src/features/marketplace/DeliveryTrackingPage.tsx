@@ -21,7 +21,7 @@ export function DeliveryTrackingPage() {
   const delivery = useQuery({
     queryKey: ['mp-delivery', submitted?.mode, submitted?.value],
     queryFn: () => {
-      if (!submitted) throw new Error('Aucune recherche');
+      if (!submitted) throw new Error('No query provided');
       if (submitted.mode === 'order') return marketplaceApi.deliveryByOrder(Number(submitted.value));
       return marketplaceApi.deliveryByTracking(submitted.value);
     },
@@ -41,57 +41,57 @@ export function DeliveryTrackingPage() {
   return (
     <Guard
       allowed={allowed}
-      title="Suivi de livraison"
-      text="Connectez-vous pour consulter le suivi de vos livraisons."
+      title="Delivery tracking"
+      text="Sign in to track your deliveries."
       action={
         !auth.authenticated ? (
           <button type="button" className="btn primary" onClick={auth.login}>
-            Connexion
+            Sign in
           </button>
         ) : undefined
       }
     >
       <header className="module-head">
         <div>
-          <span className="eyebrow">Logistique PAWRADISE</span>
-          <h1>Suivi des livraisons</h1>
-          <p>Recherchez un colis par numero de suivi ou numero de commande.</p>
+          <span className="eyebrow">PAWRADISE Logistics</span>
+          <h1>Delivery tracking</h1>
+          <p>Look up a parcel by tracking number or order ID.</p>
         </div>
       </header>
 
       <form className="mp-filters" style={{ gridTemplateColumns: '1fr 2fr auto' }} onSubmit={handleSubmit}>
         <label>
-          Type de recherche
+          Search by
           <select value={mode} onChange={(e) => setMode(e.target.value as 'tracking' | 'order')}>
-            <option value="tracking">Numero de suivi</option>
-            <option value="order">Numero de commande</option>
+            <option value="tracking">Tracking number</option>
+            <option value="order">Order ID</option>
           </select>
         </label>
         <label>
-          {mode === 'tracking' ? 'Numero de suivi' : 'ID de commande'}
+          {mode === 'tracking' ? 'Tracking number' : 'Order ID'}
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={mode === 'tracking' ? 'Ex: TRK-...' : 'Ex: 12'}
+            placeholder={mode === 'tracking' ? 'e.g. TRK-...' : 'e.g. 12'}
           />
         </label>
         <button type="submit" className="btn primary">
           <Search size={16} style={{ marginRight: 6 }} />
-          Rechercher
+          Track
         </button>
       </form>
 
       {!submitted && (
         <Empty
-          title="Entrez un numero de suivi"
-          text="Vous pouvez retrouver votre numero de suivi depuis la page Mes commandes."
+          title="Enter a tracking number"
+          text="You can find your tracking number on the My orders page."
         />
       )}
 
-      {delivery.isLoading && <div className="panel loading">Recherche de la livraison...</div>}
+      {delivery.isLoading && <div className="panel loading">Looking up delivery...</div>}
       {delivery.isError && (
         <div className="panel error" role="alert">
-          <h2>Livraison introuvable ou non autorisee</h2>
+          <h2>Delivery not found or unauthorized</h2>
           <p>{apiMessage(delivery.error)}</p>
         </div>
       )}
@@ -100,8 +100,8 @@ export function DeliveryTrackingPage() {
         <section className="panel">
           <div className="card-heading" style={{ flexWrap: 'wrap' }}>
             <div>
-              <h2 style={{ margin: '0 0 4px' }}>Colis {d.trackingNumber}</h2>
-              <span className="muted">Commande #{d.orderId} · Adresse : {d.address}</span>
+              <h2 style={{ margin: '0 0 4px' }}>Parcel {d.trackingNumber}</h2>
+              <span className="muted">Order #{d.orderId} · Address: {d.address}</span>
             </div>
             <div className="mp-card-actions">
               <MpStatus value={d.priority} />
@@ -111,21 +111,21 @@ export function DeliveryTrackingPage() {
 
           {d.status === 'RETURNED' ? (
             <div className="mp-alert danger" style={{ marginTop: 18 }}>
-              <span>Ce colis a ete retourne a l'expediteur.</span>
+              <span>This parcel was returned to the sender.</span>
             </div>
           ) : (
             <div className="mp-steps">
               <div className={`mp-step ${stepIndex >= 1 ? 'done' : ''}`}>
                 <Package size={18} />
-                <span>1. En preparation</span>
+                <span>1. Preparing</span>
               </div>
               <div className={`mp-step ${stepIndex >= 2 ? 'done' : ''}`}>
                 <Truck size={18} />
-                <span>2. Expediee</span>
+                <span>2. Shipped</span>
               </div>
               <div className={`mp-step ${stepIndex >= 3 ? 'done' : ''}`}>
                 <CheckCircle2 size={18} />
-                <span>3. Livree</span>
+                <span>3. Delivered</span>
               </div>
             </div>
           )}

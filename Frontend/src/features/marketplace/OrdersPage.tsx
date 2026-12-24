@@ -34,7 +34,7 @@ export function OrdersPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-orders', auth.userId] });
       setPayingOrder(null);
-      setToast({ message: 'Paiement simule valide avec succes.', kind: 'success' });
+      setToast({ message: 'Simulated payment confirmed successfully.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -44,7 +44,7 @@ export function OrdersPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-orders', auth.userId] });
       setCancellingId(null);
-      setToast({ message: 'Commande annulee.', kind: 'success' });
+      setToast({ message: 'Order cancelled.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -52,49 +52,49 @@ export function OrdersPage() {
   return (
     <Guard
       allowed={allowed}
-      title="Historique des commandes"
+      title="Order history"
       text={
         auth.authenticated
-          ? 'Votre role actuel ne permet pas de consulter les commandes personnelles.'
-          : 'Connectez-vous pour suivre vos commandes et paiements.'
+          ? 'Your current role cannot view personal orders.'
+          : 'Sign in to track your orders and payments.'
       }
       action={
         !auth.authenticated ? (
           <button type="button" className="btn primary" onClick={auth.login}>
-            Connexion
+            Sign in
           </button>
         ) : undefined
       }
     >
       <header className="module-head">
         <div>
-          <span className="eyebrow">Espace acheteur</span>
-          <h1>Mes commandes</h1>
-          <p>Consultez votre historique, reglez une commande ou suivez votre colis.</p>
+          <span className="eyebrow">Buyer space</span>
+          <h1>My orders</h1>
+          <p>Review your order history, pay for an order, or track your parcel.</p>
         </div>
         <Link className="btn secondary" to="/boutique">
-          Retour a la boutique
+          Back to shop
         </Link>
       </header>
 
-      {orders.isLoading && <div className="panel loading">Chargement de vos commandes...</div>}
+      {orders.isLoading && <div className="panel loading">Loading your orders...</div>}
       {orders.isError && (
         <div className="panel error" role="alert">
-          <h2>Erreur de chargement</h2>
+          <h2>Loading error</h2>
           <p>{apiMessage(orders.error)}</p>
           <button type="button" className="btn secondary" onClick={() => orders.refetch()}>
-            Reessayer
+            Retry
           </button>
         </div>
       )}
 
       {orders.isSuccess && orders.data.length === 0 && (
         <Empty
-          title="Aucune commande"
-          text="Vous n'avez pas encore passe de commande sur la Marketplace."
+          title="No orders yet"
+          text="You have not placed any orders on the Marketplace yet."
           action={
             <Link className="btn primary" to="/boutique">
-              Decouvrir les produits
+              Browse products
             </Link>
           }
         />
@@ -112,9 +112,9 @@ export function OrdersPage() {
               <article key={order.id} className="panel" style={{ margin: 0 }}>
                 <div className="card-heading" style={{ flexWrap: 'wrap' }}>
                   <div>
-                    <h2 style={{ margin: '0 0 4px' }}>Commande #{order.id}</h2>
+                    <h2 style={{ margin: '0 0 4px' }}>Order #{order.id}</h2>
                     <span className="muted" style={{ fontSize: 13 }}>
-                      Passee le {when(order.createdAt)} · Adresse : {order.shippingAddress}
+                      Placed on {when(order.createdAt)} · Address: {order.shippingAddress}
                     </span>
                   </div>
                   <div className="mp-card-actions">
@@ -127,10 +127,10 @@ export function OrdersPage() {
                   <table className="mp-table">
                     <thead>
                       <tr>
-                        <th>Produit</th>
-                        <th>Quantite</th>
-                        <th>Prix unitaire</th>
-                        <th>Sous-total</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit price</th>
+                        <th>Subtotal</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -153,11 +153,11 @@ export function OrdersPage() {
                 <div className="card-heading" style={{ flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span>
-                      Total : <Price value={order.totalAmount} />
+                      Total: <Price value={order.totalAmount} />
                     </span>
                     {Number(order.discountAmount) > 0 && (
                       <span className="muted" style={{ fontSize: 13 }}>
-                        (Remise : <Price value={order.discountAmount} />)
+                        (Discount: <Price value={order.discountAmount} />)
                       </span>
                     )}
                   </div>
@@ -169,7 +169,7 @@ export function OrdersPage() {
                         to={`/boutique/livraison/${encodeURIComponent(order.trackingNumber)}`}
                       >
                         <PackageCheck size={15} style={{ marginRight: 5 }} />
-                        Suivre ({order.trackingNumber})
+                        Track ({order.trackingNumber})
                       </Link>
                     )}
                     {canPay && (
@@ -179,7 +179,7 @@ export function OrdersPage() {
                         onClick={() => setPayingOrder(order)}
                       >
                         <CreditCard size={15} style={{ marginRight: 5 }} />
-                        Payer (carte simulee)
+                        Pay (test card)
                       </button>
                     )}
                     {canCancel && (
@@ -189,7 +189,7 @@ export function OrdersPage() {
                         onClick={() => setCancellingId(order.id)}
                       >
                         <XCircle size={15} style={{ marginRight: 5 }} />
-                        Annuler
+                        Cancel
                       </button>
                     )}
                   </div>
@@ -205,7 +205,7 @@ export function OrdersPage() {
           <div className="card-heading">
             <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <Ticket size={20} color="var(--orange)" />
-              Mes coupons de reduction
+              My discount coupons
             </h2>
           </div>
           <div className="mp-table-wrap" style={{ marginTop: 14, boxShadow: 'none' }}>
@@ -213,9 +213,9 @@ export function OrdersPage() {
               <thead>
                 <tr>
                   <th>Code</th>
-                  <th>Reduction</th>
-                  <th>Statut</th>
-                  <th>Expiration</th>
+                  <th>Discount</th>
+                  <th>Status</th>
+                  <th>Expires</th>
                 </tr>
               </thead>
               <tbody>
@@ -227,7 +227,7 @@ export function OrdersPage() {
                     <td>{coupon.discountPercent}%</td>
                     <td>
                       <span className={`status-badge ${coupon.used ? 'status-neutral' : 'status-ok'}`}>
-                        {coupon.used ? 'Utilise' : 'Disponible'}
+                        {coupon.used ? 'Used' : 'Available'}
                       </span>
                     </td>
                     <td>{when(coupon.expiresAt)}</td>
@@ -240,17 +240,17 @@ export function OrdersPage() {
       )}
 
       {payingOrder && (
-        <Modal title={`Paiement securise · Commande #${payingOrder.id}`} onClose={() => setPayingOrder(null)}>
+        <Modal title={`Secure payment · Order #${payingOrder.id}`} onClose={() => setPayingOrder(null)}>
           <div style={{ display: 'grid', gap: 14 }}>
             <div className="mp-alert">
-              <span>Simulation de paiement par carte bancaire (environnement de test PAWRADISE).</span>
+              <span>Simulated card payment (PAWRADISE test environment).</span>
             </div>
             <p style={{ margin: 0 }}>
-              Montant a regler : <Price value={payingOrder.totalAmount} />
+              Amount due: <Price value={payingOrder.totalAmount} />
             </p>
             <div className="dialog-actions" style={{ padding: 0 }}>
               <button type="button" className="btn secondary" onClick={() => setPayingOrder(null)}>
-                Fermer
+                Close
               </button>
               <button
                 type="button"
@@ -258,7 +258,7 @@ export function OrdersPage() {
                 disabled={payMutation.isPending}
                 onClick={() => payMutation.mutate(payingOrder.id)}
               >
-                {payMutation.isPending ? 'Traitement...' : 'Valider le paiement'}
+                {payMutation.isPending ? 'Processing...' : 'Confirm payment'}
               </button>
             </div>
           </div>
@@ -267,9 +267,9 @@ export function OrdersPage() {
 
       {cancellingId !== null && (
         <ConfirmDialog
-          title="Annuler la commande"
-          message={`Voulez-vous vraiment annuler la commande #${cancellingId} ?`}
-          confirmLabel="Annuler la commande"
+          title="Cancel order"
+          message={`Are you sure you want to cancel order #${cancellingId}?`}
+          confirmLabel="Cancel order"
           onCancel={() => setCancellingId(null)}
           onConfirm={() => cancelMutation.mutate(cancellingId)}
         />

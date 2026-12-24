@@ -18,11 +18,11 @@ import { DistributionPanel, InteractiveBarChart } from './Charts';
 import { Dash, Empty, Guard, KpiCard, MpStatus, Price } from './parts';
 
 const sellerNav = [
-  { to: '/boutique/vendeur', label: "Vue d'ensemble", end: true, icon: <BarChart3 size={16} /> },
-  { to: '/boutique/vendeur/boutique', label: 'Ma boutique', icon: <Store size={16} /> },
-  { to: '/boutique/vendeur/produits', label: 'Mes produits', icon: <Package size={16} /> },
-  { to: '/boutique/vendeur/ventes', label: 'Ventes', icon: <ShoppingBag size={16} /> },
-  { to: '/boutique/vendeur/alertes', label: 'Alertes stock', icon: <AlertTriangle size={16} /> },
+  { to: '/boutique/vendeur', label: 'Overview', end: true, icon: <BarChart3 size={16} /> },
+  { to: '/boutique/vendeur/boutique', label: 'My shop', icon: <Store size={16} /> },
+  { to: '/boutique/vendeur/produits', label: 'My products', icon: <Package size={16} /> },
+  { to: '/boutique/vendeur/ventes', label: 'Sales', icon: <ShoppingBag size={16} /> },
+  { to: '/boutique/vendeur/alertes', label: 'Stock alerts', icon: <AlertTriangle size={16} /> },
 ];
 
 export function SellerDashboard() {
@@ -45,38 +45,38 @@ export function SellerDashboard() {
   return (
     <Guard
       allowed={allowed}
-      title="Espace vendeur reserve"
+      title="Restricted seller space"
       text={
         auth.authenticated
-          ? 'Cet espace est reserve aux comptes disposant du role SELLER.'
-          : 'Connectez-vous avec un compte vendeur pour acceder au tableau de bord.'
+          ? 'This space is reserved for accounts with the SELLER role.'
+          : 'Sign in with a seller account to access the dashboard.'
       }
       action={
         !auth.authenticated ? (
           <button type="button" className="btn primary" onClick={auth.login}>
-            Connexion
+            Sign in
           </button>
         ) : (
           <Link className="btn secondary" to="/boutique/devenir-vendeur">
-            Demander une boutique
+            Apply for a shop
           </Link>
         )
       }
     >
-      {myShop.isLoading && <div className="panel loading">Chargement de votre espace vendeur...</div>}
+      {myShop.isLoading && <div className="panel loading">Loading your seller space...</div>}
       {myShop.isError && (
         <div className="panel error" role="alert">
-          <h2>Erreur de chargement</h2>
+          <h2>Loading error</h2>
           <p>{apiMessage(myShop.error)}</p>
         </div>
       )}
       {myShop.isSuccess && !myShop.data && (
         <Empty
-          title="Aucune boutique associee"
-          text="Vous avez le role vendeur mais aucune boutique n'est encore creee pour votre compte."
+          title="No shop linked"
+          text="You have the seller role, but no shop has been created for your account yet."
           action={
             <Link className="btn primary" to="/boutique/devenir-vendeur">
-              Creer ma boutique
+              Create my shop
             </Link>
           }
         />
@@ -103,11 +103,11 @@ function SellerRoutes({ shop }: { shop: Seller }) {
   });
 
   return (
-    <Dash title={shop.shopName} subtitle={`Boutique #${shop.id} · ${shop.status}`} nav={sellerNav}>
+    <Dash title={shop.shopName} subtitle={`Shop #${shop.id} · ${shop.status}`} nav={sellerNav}>
       <div className="module-head" style={{ marginBottom: 4 }}>
         <div>
-          <span className="eyebrow">Espace vendeur · {shop.shopName}</span>
-          <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(24px, 3vw, 34px)' }}>Tableau de bord</h1>
+          <span className="eyebrow">Seller space · {shop.shopName}</span>
+          <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(24px, 3vw, 34px)' }}>Dashboard</h1>
         </div>
         <MpStatus value={shop.status} />
       </div>
@@ -116,8 +116,8 @@ function SellerRoutes({ shop }: { shop: Seller }) {
         <div className={`mp-alert ${shop.status === 'SUSPENDED' ? 'danger' : 'warn'}`}>
           <span>
             {shop.status === 'PENDING'
-              ? "Boutique en attente d'activation par un administrateur. L'ajout/modification de produits est desactive jusqu'a activation."
-              : 'Boutique suspendue. La gestion des produits est bloquee.'}
+              ? 'Shop awaiting administrator activation. Adding or editing products is disabled until activation.'
+              : 'Shop suspended. Product management is disabled.'}
           </span>
         </div>
       )}
@@ -166,20 +166,20 @@ function SellerOverview({
   return (
     <>
       <div className="mp-kpis">
-        <KpiCard label="Chiffre d'affaires" value={money(revenue)} hint="Hors annulations" icon={<BarChart3 size={18} />} />
-        <KpiCard label="Commandes" value={orders.length} hint="Ventes enregistrees" icon={<ShoppingBag size={18} />} />
-        <KpiCard label="Produits" value={products.length} hint={`${products.filter((p) => p.available).length} disponible(s)`} icon={<Package size={18} />} />
-        <KpiCard label="Alertes stock" value={lowStockCount + outStockCount} hint={`${alertsCount} alerte(s) serveur`} icon={<AlertTriangle size={18} />} />
+        <KpiCard label="Revenue" value={money(revenue)} hint="Excluding cancellations" icon={<BarChart3 size={18} />} />
+        <KpiCard label="Orders" value={orders.length} hint="Recorded sales" icon={<ShoppingBag size={18} />} />
+        <KpiCard label="Products" value={products.length} hint={`${products.filter((p) => p.available).length} available`} icon={<Package size={18} />} />
+        <KpiCard label="Stock alerts" value={lowStockCount + outStockCount} hint={`${alertsCount} server alert(s)`} icon={<AlertTriangle size={18} />} />
       </div>
 
       <div className="mp-charts-grid">
-        <InteractiveBarChart points={chartPoints} caption="Evolution des ventes par jour" unit="DT" />
+        <InteractiveBarChart points={chartPoints} caption="Daily sales trend" unit="DT" />
         <DistributionPanel
-          title="Sante du stock"
+          title="Stock health"
           items={[
-            { label: 'Stock optimal', count: healthyStockCount, color: '#228753' },
-            { label: 'Stock faible', count: lowStockCount, color: '#ed6200' },
-            { label: 'Rupture', count: outStockCount, color: '#bd321e' },
+            { label: 'Healthy stock', count: healthyStockCount, color: '#228753' },
+            { label: 'Low stock', count: lowStockCount, color: '#ed6200' },
+            { label: 'Out of stock', count: outStockCount, color: '#bd321e' },
           ]}
         />
       </div>
@@ -199,7 +199,7 @@ function SellerProfile({ shop }: { shop: Seller }) {
     mutationFn: () => marketplaceApi.updateShop(shop.id, { shopName: shopName.trim(), email: email.trim() }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-my-shop', auth.userId] });
-      setToast({ message: 'Profil de la boutique mis a jour.', kind: 'success' });
+      setToast({ message: 'Shop profile updated.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -207,8 +207,8 @@ function SellerProfile({ shop }: { shop: Seller }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const next: { shopName?: string; email?: string } = {};
-    if (!shopName.trim()) next.shopName = 'Nom obligatoire.';
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Email valide obligatoire.';
+    if (!shopName.trim()) next.shopName = 'Name is required.';
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Valid email is required.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     updateMutation.mutate();
@@ -216,16 +216,16 @@ function SellerProfile({ shop }: { shop: Seller }) {
 
   return (
     <section className="panel" style={{ margin: 0, maxWidth: 640 }}>
-      <h2 style={{ marginTop: 0 }}>Informations de la boutique</h2>
+      <h2 style={{ marginTop: 0 }}>Shop information</h2>
       <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
-        <Field label="Nom de la boutique" required error={errors.shopName}>
+        <Field label="Shop name" required error={errors.shopName}>
           <input value={shopName} onChange={(e) => setShopName(e.target.value)} />
         </Field>
-        <Field label="Email de contact" required error={errors.email}>
+        <Field label="Contact email" required error={errors.email}>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <button type="submit" className="btn primary" disabled={updateMutation.isPending}>
-          {updateMutation.isPending ? 'Enregistrement...' : 'Mettre a jour'}
+          {updateMutation.isPending ? 'Saving...' : 'Update'}
         </button>
       </form>
       {toast && <Toast message={toast.message} kind={toast.kind} onClose={() => setToast(null)} />}
@@ -249,7 +249,7 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
       void queryClient.invalidateQueries({ queryKey: ['mp-seller-products', shop.id] });
       void queryClient.invalidateQueries({ queryKey: ['mp-products'] });
       setEditing(null);
-      setToast({ message: 'Produit enregistre.', kind: 'success' });
+      setToast({ message: 'Product saved.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -260,7 +260,7 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
       void queryClient.invalidateQueries({ queryKey: ['mp-seller-products', shop.id] });
       void queryClient.invalidateQueries({ queryKey: ['mp-products'] });
       setDeleting(null);
-      setToast({ message: 'Produit supprime.', kind: 'success' });
+      setToast({ message: 'Product deleted.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -268,18 +268,18 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
   return (
     <>
       <div className="card-heading">
-        <h2 style={{ margin: 0 }}>Catalogue de la boutique ({products.length})</h2>
+        <h2 style={{ margin: 0 }}>Shop catalog ({products.length})</h2>
         <button type="button" className="btn primary mp-btn-sm" disabled={!canWrite} onClick={() => setEditing('new')}>
           <Plus size={16} style={{ marginRight: 5 }} />
-          Ajouter un produit
+          Add product
         </button>
       </div>
 
-      {loading && <div className="panel loading">Chargement des produits...</div>}
+      {loading && <div className="panel loading">Loading products...</div>}
       {!loading && products.length === 0 && (
         <Empty
-          title="Aucun produit"
-          text="Ajoutez votre premier produit pour commencer a vendre sur PAWRADISE."
+          title="No products"
+          text="Add your first product to start selling on PAWRADISE."
         />
       )}
 
@@ -288,11 +288,11 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
           <table className="mp-table">
             <thead>
               <tr>
-                <th>Produit</th>
-                <th>Categorie</th>
-                <th>Prix</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
                 <th>Stock</th>
-                <th>Statut</th>
+                <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -302,17 +302,17 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
                   <td>
                     <strong>{p.name}</strong>
                   </td>
-                  <td>{p.categoryName || '—'}</td>
+                  <td>{p.categoryName || '-'}</td>
                   <td>
                     <Price value={p.price} />
                   </td>
                   <td>
                     {p.stockQuantity}{' '}
-                    {p.lowStock && <span className="status-badge status-warn">Faible</span>}
+                    {p.lowStock && <span className="status-badge status-warn">Low</span>}
                   </td>
                   <td>
                     <span className={`status-badge ${p.available ? 'status-ok' : 'status-danger'}`}>
-                      {p.available ? 'Disponible' : 'Rupture'}
+                      {p.available ? 'Available' : 'Out of stock'}
                     </span>
                   </td>
                   <td>
@@ -355,9 +355,9 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
 
       {deleting && (
         <ConfirmDialog
-          title="Supprimer le produit"
-          message={`Supprimer definitivement "${deleting.name}" ?`}
-          confirmLabel="Supprimer"
+          title="Delete product"
+          message={`Permanently delete "${deleting.name}"?`}
+          confirmLabel="Delete"
           onCancel={() => setDeleting(null)}
           onConfirm={() => deleteMutation.mutate(deleting.id)}
         />
@@ -401,11 +401,11 @@ function ProductFormModal({
     const numThresh = Number(lowStockThreshold);
     const numCat = Number(categoryId);
 
-    if (!name.trim()) next.name = 'Nom obligatoire.';
-    if (!Number.isFinite(numPrice) || numPrice < 0.01) next.price = 'Prix >= 0.01 DT requis.';
-    if (!Number.isInteger(numStock) || numStock < 0) next.stockQuantity = 'Stock >= 0 requis.';
-    if (!Number.isInteger(numThresh) || numThresh < 0) next.lowStockThreshold = 'Seuil >= 0 requis.';
-    if (!Number.isFinite(numCat) || numCat <= 0) next.categoryId = 'Categorie obligatoire.';
+    if (!name.trim()) next.name = 'Name is required.';
+    if (!Number.isFinite(numPrice) || numPrice < 0.01) next.price = 'Price >= 0.01 DT required.';
+    if (!Number.isInteger(numStock) || numStock < 0) next.stockQuantity = 'Stock >= 0 required.';
+    if (!Number.isInteger(numThresh) || numThresh < 0) next.lowStockThreshold = 'Threshold >= 0 required.';
+    if (!Number.isFinite(numCat) || numCat <= 0) next.categoryId = 'Category is required.';
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -424,30 +424,30 @@ function ProductFormModal({
   };
 
   return (
-    <Modal title={initial ? `Modifier : ${initial.name}` : 'Nouveau produit'} onClose={onClose} wide>
+    <Modal title={initial ? `Edit: ${initial.name}` : 'New product'} onClose={onClose} wide>
       <form onSubmit={submit} className="mp-form-grid">
-        <Field label="Nom du produit" required error={errors.name}>
+        <Field label="Product name" required error={errors.name}>
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Prix (DT)" required error={errors.price}>
+        <Field label="Price (DT)" required error={errors.price}>
           <input type="number" step="0.01" min="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
         <Field label="Stock" required error={errors.stockQuantity}>
           <input type="number" min="0" value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} />
         </Field>
-        <Field label="Seuil stock faible" required error={errors.lowStockThreshold}>
+        <Field label="Low stock threshold" required error={errors.lowStockThreshold}>
           <input type="number" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} />
         </Field>
-        <Select label="Categorie" value={categoryId} error={errors.categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-          <option value="">Choisir...</option>
+        <Select label="Category" value={categoryId} error={errors.categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">Select...</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </Select>
-        <Select label="Animal cible" value={targetAnimal} onChange={(e) => setTargetAnimal(e.target.value)}>
-          <option value="">Tous</option>
+        <Select label="Target animal" value={targetAnimal} onChange={(e) => setTargetAnimal(e.target.value)}>
+          <option value="">All</option>
           {animals.map((a) => (
             <option key={a.id} value={a.id}>
               {a.label}
@@ -455,7 +455,7 @@ function ProductFormModal({
           ))}
         </Select>
         <div className="full">
-          <Field label="URL de l'image">
+          <Field label="Image URL">
             <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
           </Field>
         </div>
@@ -464,10 +464,10 @@ function ProductFormModal({
         </div>
         <div className="full dialog-actions" style={{ padding: 0, justifyContent: 'flex-end' }}>
           <button type="button" className="btn secondary" onClick={onClose}>
-            Annuler
+            Cancel
           </button>
           <button type="submit" className="btn primary" disabled={saving}>
-            {saving ? 'Enregistrement...' : 'Enregistrer'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>
@@ -482,9 +482,9 @@ function SellerSales({
   orders: { orderId: number; status: string; createdAt: string; grossAmount: number | string; items: { productName: string; quantity: number; subtotal: number | string }[] }[];
   loading: boolean;
 }) {
-  if (loading) return <div className="panel loading">Chargement des ventes...</div>;
+  if (loading) return <div className="panel loading">Loading sales...</div>;
   if (orders.length === 0) {
-    return <Empty title="Aucune vente" text="Vos futures commandes apparaitront ici automatiquement." />;
+    return <Empty title="No sales yet" text="Your upcoming orders will appear here automatically." />;
   }
 
   return (
@@ -492,11 +492,11 @@ function SellerSales({
       <table className="mp-table">
         <thead>
           <tr>
-            <th>Commande</th>
+            <th>Order</th>
             <th>Date</th>
-            <th>Articles</th>
-            <th>Statut</th>
-            <th>Montant brut</th>
+            <th>Items</th>
+            <th>Status</th>
+            <th>Gross amount</th>
           </tr>
         </thead>
         <tbody>
@@ -509,7 +509,7 @@ function SellerSales({
               <td>
                 {order.items.map((item, i) => (
                   <div key={i} style={{ fontSize: 13 }}>
-                    {item.productName} × {item.quantity}
+                    {item.productName} x {item.quantity}
                   </div>
                 ))}
               </td>
@@ -534,9 +534,9 @@ function SellerAlerts({
   notifications: { id: number; productName: string; currentStock: number; threshold: number; suggestedRestockQty: number; message: string | null; createdAt: string | null }[];
   loading: boolean;
 }) {
-  if (loading) return <div className="panel loading">Chargement des alertes...</div>;
+  if (loading) return <div className="panel loading">Loading alerts...</div>;
   if (notifications.length === 0) {
-    return <Empty title="Aucune alerte stock" text="Tous vos produits ont un niveau de stock suffisant." />;
+    return <Empty title="No stock alerts" text="All your products have sufficient stock levels." />;
   }
 
   return (
@@ -546,7 +546,7 @@ function SellerAlerts({
           <div>
             <strong>{n.productName}</strong>
             <p style={{ margin: '4px 0 0', fontSize: 13.5 }}>
-              {n.message || `Stock actuel : ${n.currentStock} (seuil : ${n.threshold}). Reapprovisionnement suggere : +${n.suggestedRestockQty}.`}
+              {n.message || `Current stock: ${n.currentStock} (threshold: ${n.threshold}). Suggested restock: +${n.suggestedRestockQty}.`}
             </p>
           </div>
           <span className="muted" style={{ fontSize: 12 }}>

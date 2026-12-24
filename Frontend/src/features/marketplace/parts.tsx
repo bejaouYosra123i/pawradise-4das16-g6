@@ -45,7 +45,7 @@ export function SideNav({
   items: { to: string; label: string; end?: boolean; icon?: ReactNode }[];
 }) {
   return (
-    <nav className="mp-side" aria-label="Espace marketplace">
+    <nav className="mp-side" aria-label="Marketplace workspace">
       {title && (
         <div className="mp-side-brand">
           <strong>{title}</strong>

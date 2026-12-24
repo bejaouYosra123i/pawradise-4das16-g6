@@ -40,9 +40,9 @@ describe('Marketplace logic', () => {
     ]);
   });
 
-  it('maps HTTP status codes to clear French messages', () => {
+  it('maps HTTP status codes to clear English messages', () => {
     expect(apiMessage(new ApiError(401, 'Unauthorized'))).toContain('session');
-    expect(apiMessage(new ApiError(403, 'Accès interdit'))).toBe('Accès interdit');
+    expect(apiMessage(new ApiError(403, 'Access denied'))).toBe('Access denied');
     expect(apiMessage(new ApiError(0, 'Network', true))).toContain('8888');
   });
 });
@@ -93,9 +93,9 @@ describe('Marketplace UI & Role Guards', () => {
 
   it('blocks unauthenticated access to SellerDashboard and AdminDashboard', () => {
     renderWithProviders(<SellerDashboard />);
-    expect(screen.getByText('Espace vendeur reserve')).toBeInTheDocument();
+    expect(screen.getByText('Restricted seller space')).toBeInTheDocument();
 
     renderWithProviders(<AdminDashboard />);
-    expect(screen.getByText('Administration reservee')).toBeInTheDocument();
+    expect(screen.getByText('Restricted administration')).toBeInTheDocument();
   });
 });

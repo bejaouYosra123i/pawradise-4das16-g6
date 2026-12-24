@@ -36,7 +36,7 @@ export function BecomeSellerPage() {
     mutationFn: () => marketplaceApi.createShop({ shopName: shopName.trim(), email: email.trim() }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-my-shop', auth.userId] });
-      setToast({ message: 'Demande de boutique envoyee. En attente de validation.', kind: 'success' });
+      setToast({ message: 'Shop application submitted. Pending approval.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -44,9 +44,9 @@ export function BecomeSellerPage() {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const nextErrors: { shopName?: string; email?: string } = {};
-    if (!shopName.trim()) nextErrors.shopName = 'Nom de boutique obligatoire.';
+    if (!shopName.trim()) nextErrors.shopName = 'Shop name is required.';
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      nextErrors.email = 'Adresse email valide obligatoire.';
+      nextErrors.email = 'A valid email address is required.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -56,27 +56,27 @@ export function BecomeSellerPage() {
   return (
     <Guard
       allowed={allowed}
-      title="Ouvrir une boutique"
-      text="Connectez-vous pour soumettre une demande de boutique ou suivre son statut."
+      title="Open a shop"
+      text="Sign in to submit a shop application or check its status."
       action={
         <button type="button" className="btn primary" onClick={auth.login}>
-          Connexion
+          Sign in
         </button>
       }
     >
       <header className="module-head">
         <div>
-          <span className="eyebrow">Partenaire PAWRADISE</span>
-          <h1>Devenir vendeur</h1>
-          <p>Creez votre boutique sur la Marketplace et suivez sa validation par l'equipe PAWRADISE.</p>
+          <span className="eyebrow">PAWRADISE Partner</span>
+          <h1>Become a seller</h1>
+          <p>Create your shop on the Marketplace and track approval by the PAWRADISE team.</p>
         </div>
       </header>
 
-      {myShop.isLoading && <div className="panel loading">Verification de votre boutique...</div>}
+      {myShop.isLoading && <div className="panel loading">Checking your shop...</div>}
 
       {myShop.isError && (
         <div className="panel error" role="alert">
-          <h2>Impossible de verifier votre boutique</h2>
+          <h2>Unable to verify your shop</h2>
           <p>{apiMessage(myShop.error)}</p>
         </div>
       )}
@@ -85,7 +85,7 @@ export function BecomeSellerPage() {
         <section className="panel">
           <div className="card-heading" style={{ flexWrap: 'wrap' }}>
             <div>
-              <span className="eyebrow">Statut de votre demande</span>
+              <span className="eyebrow">Application status</span>
               <h2 style={{ margin: '6px 0 4px' }}>{myShop.data.shopName}</h2>
               <p className="muted" style={{ margin: 0 }}>{myShop.data.email}</p>
             </div>
@@ -100,15 +100,15 @@ export function BecomeSellerPage() {
           >
             <span>
               {myShop.data.status === 'PENDING' &&
-                "Votre boutique est en attente d'activation par un administrateur."}
+                'Your shop is awaiting activation by an administrator.'}
               {myShop.data.status === 'ACTIVE' &&
-                'Votre boutique est active ! Vous pouvez gerer vos produits et suivre vos ventes.'}
+                'Your shop is active! You can now manage your products and track sales.'}
               {myShop.data.status === 'SUSPENDED' &&
-                "Votre boutique est actuellement suspendue. Contactez l'administration PAWRADISE."}
+                'Your shop is currently suspended. Please contact PAWRADISE administration.'}
             </span>
             {auth.hasRole('SELLER') && (
               <Link className="btn primary mp-btn-sm" to="/boutique/vendeur">
-                Acceder a l'espace vendeur
+                Go to seller dashboard
               </Link>
             )}
           </div>
@@ -119,26 +119,26 @@ export function BecomeSellerPage() {
         <section className="panel" style={{ maxWidth: 620 }}>
           <h2 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Store size={20} color="var(--orange)" />
-            Nouvelle demande de boutique
+            New shop application
           </h2>
           <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 15 }}>
-            <Field label="Nom de la boutique" required error={errors.shopName}>
+            <Field label="Shop name" required error={errors.shopName}>
               <input
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                placeholder="Ex: PawCare Tunis"
+                placeholder="e.g. PawCare Tunis"
               />
             </Field>
-            <Field label="Email professionnel" required error={errors.email}>
+            <Field label="Business email" required error={errors.email}>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="contact@maboutique.tn"
+                placeholder="contact@myshop.tn"
               />
             </Field>
             <button type="submit" className="btn primary" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Envoi en cours...' : 'Envoyer la demande'}
+              {createMutation.isPending ? 'Submitting...' : 'Submit application'}
             </button>
           </form>
         </section>

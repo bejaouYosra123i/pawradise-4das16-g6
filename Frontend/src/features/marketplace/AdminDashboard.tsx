@@ -17,11 +17,11 @@ import { DistributionPanel, InteractiveBarChart } from './Charts';
 import { Dash, Empty, Guard, KpiCard, MpStatus } from './parts';
 
 const adminNav = [
-  { to: '/boutique/admin', label: "Vue d'ensemble", end: true, icon: <BarChart3 size={16} /> },
-  { to: '/boutique/admin/vendeurs', label: 'Vendeurs', icon: <Users size={16} /> },
+  { to: '/boutique/admin', label: 'Overview', end: true, icon: <BarChart3 size={16} /> },
+  { to: '/boutique/admin/vendeurs', label: 'Sellers', icon: <Users size={16} /> },
   { to: '/boutique/admin/categories', label: 'Categories', icon: <FolderTree size={16} /> },
   { to: '/boutique/admin/coupons', label: 'Coupons', icon: <Ticket size={16} /> },
-  { to: '/boutique/admin/livraisons', label: 'Livraisons', icon: <Truck size={16} /> },
+  { to: '/boutique/admin/livraisons', label: 'Deliveries', icon: <Truck size={16} /> },
 ];
 
 export function AdminDashboard() {
@@ -55,25 +55,25 @@ export function AdminDashboard() {
   return (
     <Guard
       allowed={allowed}
-      title="Administration reservee"
+      title="Restricted administration"
       text={
         auth.authenticated
-          ? "Cet espace est reserve aux administrateurs (role ADMIN)."
-          : "Connectez-vous avec un compte administrateur pour gerer la Marketplace."
+          ? 'This space is reserved for administrators (ADMIN role).'
+          : 'Sign in with an administrator account to manage the Marketplace.'
       }
       action={
         !auth.authenticated ? (
           <button type="button" className="btn primary" onClick={auth.login}>
-            Connexion
+            Sign in
           </button>
         ) : undefined
       }
     >
-      <Dash title="PAWRADISE Admin" subtitle="Supervision Marketplace" nav={adminNav}>
+      <Dash title="PAWRADISE Admin" subtitle="Marketplace supervision" nav={adminNav}>
         <div className="module-head" style={{ marginBottom: 4 }}>
           <div>
             <span className="eyebrow">PAWRADISE · Administration</span>
-            <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(24px, 3vw, 34px)' }}>Gestion Marketplace</h1>
+            <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(24px, 3vw, 34px)' }}>Marketplace Management</h1>
           </div>
           <span className="mp-user-pill">
             <ShieldCheck size={16} color="var(--orange)" />
@@ -125,7 +125,7 @@ function AdminOverview({
   const productsByCategory = useMemo(() => {
     const map = new Map<string, number>();
     products.forEach((p) => {
-      const key = p.categoryName || 'Autre';
+      const key = p.categoryName || 'Other';
       map.set(key, (map.get(key) ?? 0) + 1);
     });
     return [...map.entries()].map(([label, value]) => ({ label, value }));
@@ -134,20 +134,20 @@ function AdminOverview({
   return (
     <>
       <div className="mp-kpis">
-        <KpiCard label="Boutiques" value={sellers.length} hint={`${pendingSellers} en attente`} icon={<Users size={18} />} />
-        <KpiCard label="Categories" value={categories.length} hint="Catalogue actif" icon={<FolderTree size={18} />} />
-        <KpiCard label="Coupons" value={coupons.length} hint={`${activeCoupons} disponible(s)`} icon={<Ticket size={18} />} />
-        <KpiCard label="Produits" value={productsCount} hint="Total catalogue" icon={<BarChart3 size={18} />} />
+        <KpiCard label="Shops" value={sellers.length} hint={`${pendingSellers} pending`} icon={<Users size={18} />} />
+        <KpiCard label="Categories" value={categories.length} hint="Active catalog" icon={<FolderTree size={18} />} />
+        <KpiCard label="Coupons" value={coupons.length} hint={`${activeCoupons} available`} icon={<Ticket size={18} />} />
+        <KpiCard label="Products" value={productsCount} hint="Catalog total" icon={<BarChart3 size={18} />} />
       </div>
 
       <div className="mp-charts-grid">
-        <InteractiveBarChart points={productsByCategory} caption="Repartition des produits par categorie" />
+        <InteractiveBarChart points={productsByCategory} caption="Products by category" />
         <DistributionPanel
-          title="Statut des boutiques"
+          title="Shop statuses"
           items={[
-            { label: 'Actives', count: activeSellers, color: '#228753' },
-            { label: 'En attente', count: pendingSellers, color: '#ed6200' },
-            { label: 'Suspendues', count: suspendedSellers, color: '#bd321e' },
+            { label: 'Active', count: activeSellers, color: '#228753' },
+            { label: 'Pending', count: pendingSellers, color: '#ed6200' },
+            { label: 'Suspended', count: suspendedSellers, color: '#bd321e' },
           ]}
         />
       </div>
@@ -176,7 +176,7 @@ function AdminSellers({
       void queryClient.invalidateQueries({ queryKey: ['mp-admin-sellers'] });
       setConfirmAction(null);
       setToast({
-        message: `Boutique "${updated.shopName}" ${updated.status === 'ACTIVE' ? 'activee' : 'suspendue'}.`,
+        message: `Shop "${updated.shopName}" ${updated.status === 'ACTIVE' ? 'activated' : 'suspended'}.`,
         kind: 'success',
       });
     },
@@ -188,11 +188,11 @@ function AdminSellers({
     [sellers, filter],
   );
 
-  if (loading) return <div className="panel loading">Chargement des vendeurs...</div>;
+  if (loading) return <div className="panel loading">Loading sellers...</div>;
   if (error) {
     return (
       <div className="panel error" role="alert">
-        <h2>Erreur</h2>
+        <h2>Error</h2>
         <p>{apiMessage(error)}</p>
       </div>
     );
@@ -201,7 +201,7 @@ function AdminSellers({
   return (
     <>
       <div className="card-heading" style={{ flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0 }}>Boutiques et vendeurs ({filtered.length})</h2>
+        <h2 style={{ margin: 0 }}>Shops and sellers ({filtered.length})</h2>
         <div className="mp-card-actions">
           {(['ALL', 'PENDING', 'ACTIVE', 'SUSPENDED'] as const).map((status) => (
             <button
@@ -210,23 +210,23 @@ function AdminSellers({
               className={`btn mp-btn-sm ${filter === status ? 'primary' : 'secondary'}`}
               onClick={() => setFilter(status)}
             >
-              {status === 'ALL' ? 'Tous' : status}
+              {status === 'ALL' ? 'All' : status}
             </button>
           ))}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <Empty title="Aucun vendeur" text="Aucune boutique ne correspond a ce filtre." />
+        <Empty title="No sellers" text="No shops match this filter." />
       ) : (
         <div className="mp-table-wrap">
           <table className="mp-table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Boutique</th>
+                <th>Shop</th>
                 <th>Email</th>
-                <th>Statut</th>
+                <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -250,7 +250,7 @@ function AdminSellers({
                           onClick={() => setConfirmAction({ seller, action: 'activate' })}
                         >
                           <Check size={14} style={{ marginRight: 4 }} />
-                          Activer
+                          Activate
                         </button>
                       )}
                       {seller.status !== 'SUSPENDED' && (
@@ -260,7 +260,7 @@ function AdminSellers({
                           onClick={() => setConfirmAction({ seller, action: 'suspend' })}
                         >
                           <PauseCircle size={14} style={{ marginRight: 4 }} />
-                          Suspendre
+                          Suspend
                         </button>
                       )}
                     </div>
@@ -274,9 +274,9 @@ function AdminSellers({
 
       {confirmAction && (
         <ConfirmDialog
-          title={confirmAction.action === 'activate' ? 'Activer la boutique' : 'Suspendre la boutique'}
-          message={`Confirmer cette action pour "${confirmAction.seller.shopName}" ?`}
-          confirmLabel="Confirmer"
+          title={confirmAction.action === 'activate' ? 'Activate shop' : 'Suspend shop'}
+          message={`Confirm this action for "${confirmAction.seller.shopName}"?`}
+          confirmLabel="Confirm"
           onCancel={() => setConfirmAction(null)}
           onConfirm={() => actionMutation.mutate({ id: confirmAction.seller.id, action: confirmAction.action })}
         />
@@ -301,7 +301,7 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-categories'] });
       setEditing(null);
-      setToast({ message: 'Categorie enregistree.', kind: 'success' });
+      setToast({ message: 'Category saved.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -311,7 +311,7 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-categories'] });
       setDeleting(null);
-      setToast({ message: 'Categorie supprimee.', kind: 'success' });
+      setToast({ message: 'Category deleted.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -322,19 +322,19 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
         <h2 style={{ margin: 0 }}>Categories ({categories.length})</h2>
         <button type="button" className="btn primary mp-btn-sm" onClick={() => setEditing('new')}>
           <Plus size={16} style={{ marginRight: 5 }} />
-          Nouvelle categorie
+          New category
         </button>
       </div>
 
-      {loading && <div className="panel loading">Chargement...</div>}
-      {!loading && categories.length === 0 && <Empty title="Aucune categorie" text="Creez une categorie de produits." />}
+      {loading && <div className="panel loading">Loading...</div>}
+      {!loading && categories.length === 0 && <Empty title="No categories" text="Create a product category." />}
       {!loading && categories.length > 0 && (
         <div className="mp-table-wrap">
           <table className="mp-table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Nom</th>
+                <th>Name</th>
                 <th>Description</th>
                 <th>Actions</th>
               </tr>
@@ -346,7 +346,7 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
                   <td>
                     <strong>{cat.name}</strong>
                   </td>
-                  <td>{cat.description || '—'}</td>
+                  <td>{cat.description || '-'}</td>
                   <td>
                     <div className="mp-table-actions">
                       <button type="button" className="btn secondary mp-btn-sm" onClick={() => setEditing(cat)}>
@@ -375,9 +375,9 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
 
       {deleting && (
         <ConfirmDialog
-          title="Supprimer la categorie"
-          message={`Supprimer la categorie "${deleting.name}" ?`}
-          confirmLabel="Supprimer"
+          title="Delete category"
+          message={`Delete category "${deleting.name}"?`}
+          confirmLabel="Delete"
           onCancel={() => setDeleting(null)}
           onConfirm={() => deleteMutation.mutate(deleting.id)}
         />
@@ -406,7 +406,7 @@ function CategoryFormModal({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Nom obligatoire.');
+      setError('Name is required.');
       return;
     }
     setError(undefined);
@@ -414,18 +414,18 @@ function CategoryFormModal({
   };
 
   return (
-    <Modal title={initial ? `Modifier : ${initial.name}` : 'Nouvelle categorie'} onClose={onClose}>
+    <Modal title={initial ? `Edit: ${initial.name}` : 'New category'} onClose={onClose}>
       <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
-        <Field label="Nom de la categorie" required error={error}>
+        <Field label="Category name" required error={error}>
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Textarea label="Description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         <div className="dialog-actions" style={{ padding: 0, justifyContent: 'flex-end' }}>
           <button type="button" className="btn secondary" onClick={onClose}>
-            Annuler
+            Cancel
           </button>
           <button type="submit" className="btn primary" disabled={saving}>
-            {saving ? 'Enregistrement...' : 'Enregistrer'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>
@@ -449,11 +449,11 @@ function AdminCoupons({
     return coupons;
   }, [coupons, filter]);
 
-  if (loading) return <div className="panel loading">Chargement des coupons...</div>;
+  if (loading) return <div className="panel loading">Loading coupons...</div>;
   if (error) {
     return (
       <div className="panel error" role="alert">
-        <h2>Erreur</h2>
+        <h2>Error</h2>
         <p>{apiMessage(error)}</p>
       </div>
     );
@@ -462,7 +462,7 @@ function AdminCoupons({
   return (
     <>
       <div className="card-heading" style={{ flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0 }}>Coupons generes ({filtered.length})</h2>
+        <h2 style={{ margin: 0 }}>Generated coupons ({filtered.length})</h2>
         <div className="mp-card-actions">
           {(['ALL', 'AVAILABLE', 'USED'] as const).map((f) => (
             <button
@@ -471,24 +471,24 @@ function AdminCoupons({
               className={`btn mp-btn-sm ${filter === f ? 'primary' : 'secondary'}`}
               onClick={() => setFilter(f)}
             >
-              {f === 'ALL' ? 'Tous' : f === 'AVAILABLE' ? 'Disponibles' : 'Utilises'}
+              {f === 'ALL' ? 'All' : f === 'AVAILABLE' ? 'Available' : 'Used'}
             </button>
           ))}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <Empty title="Aucun coupon" text="Aucun coupon enregistre pour ce filtre." />
+        <Empty title="No coupons" text="No coupons found for this filter." />
       ) : (
         <div className="mp-table-wrap">
           <table className="mp-table">
             <thead>
               <tr>
                 <th>Code</th>
-                <th>Remise</th>
-                <th>Utilisateur</th>
-                <th>Statut</th>
-                <th>Expiration</th>
+                <th>Discount</th>
+                <th>User</th>
+                <th>Status</th>
+                <th>Expires</th>
               </tr>
             </thead>
             <tbody>
@@ -501,7 +501,7 @@ function AdminCoupons({
                   <td style={{ fontSize: 12 }}>{coupon.userId}</td>
                   <td>
                     <span className={`status-badge ${coupon.used ? 'status-neutral' : 'status-ok'}`}>
-                      {coupon.used ? 'Utilise' : 'Disponible'}
+                      {coupon.used ? 'Used' : 'Available'}
                     </span>
                   </td>
                   <td>{when(coupon.expiresAt)}</td>
@@ -536,7 +536,7 @@ function AdminDeliveries() {
     mutationFn: () => marketplaceApi.updateDelivery(orderId!, status),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-admin-delivery', orderId] });
-      setToast({ message: `Statut de livraison mis a jour.`, kind: 'success' });
+      setToast({ message: 'Delivery status updated.', kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -552,25 +552,25 @@ function AdminDeliveries() {
     <>
       <form className="mp-filters" style={{ gridTemplateColumns: '2fr auto' }} onSubmit={search}>
         <label>
-          Rechercher une livraison par ID de commande
+          Find delivery by order ID
           <input
             type="number"
             min="1"
             value={orderIdInput}
             onChange={(e) => setOrderIdInput(e.target.value)}
-            placeholder="Ex: 1"
+            placeholder="e.g. 1"
           />
         </label>
         <button type="submit" className="btn primary">
           <Search size={16} style={{ marginRight: 6 }} />
-          Charger
+          Load
         </button>
       </form>
 
-      {delivery.isLoading && <div className="panel loading">Chargement de la livraison...</div>}
+      {delivery.isLoading && <div className="panel loading">Loading delivery...</div>}
       {delivery.isError && (
         <div className="panel error" role="alert">
-          <h2>Livraison introuvable</h2>
+          <h2>Delivery not found</h2>
           <p>{apiMessage(delivery.error)}</p>
         </div>
       )}
@@ -579,9 +579,9 @@ function AdminDeliveries() {
         <section className="panel" style={{ margin: 0 }}>
           <div className="card-heading" style={{ flexWrap: 'wrap' }}>
             <div>
-              <h2 style={{ margin: '0 0 4px' }}>Commande #{delivery.data.orderId}</h2>
+              <h2 style={{ margin: '0 0 4px' }}>Order #{delivery.data.orderId}</h2>
               <p className="muted" style={{ margin: 0 }}>
-                Suivi : {delivery.data.trackingNumber} · Adresse : {delivery.data.address}
+                Tracking: {delivery.data.trackingNumber} · Address: {delivery.data.address}
               </p>
             </div>
             <div className="mp-card-actions">
@@ -591,7 +591,7 @@ function AdminDeliveries() {
           </div>
 
           <div style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', marginTop: 18 }}>
-            <Select label="Nouveau statut" value={status} onChange={(e) => setStatus(e.target.value as DeliveryStatus)}>
+            <Select label="New status" value={status} onChange={(e) => setStatus(e.target.value as DeliveryStatus)}>
               {deliveryStatuses.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
@@ -604,7 +604,7 @@ function AdminDeliveries() {
               disabled={updateMutation.isPending}
               onClick={() => updateMutation.mutate()}
             >
-              {updateMutation.isPending ? 'Mise a jour...' : 'Mettre a jour'}
+              {updateMutation.isPending ? 'Updating...' : 'Update'}
             </button>
           </div>
         </section>

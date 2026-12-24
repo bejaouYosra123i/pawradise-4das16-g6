@@ -1,46 +1,46 @@
 export const animals = [
-  { id: 'DOG', label: 'Chien' },
-  { id: 'CAT', label: 'Chat' },
-  { id: 'BIRD', label: 'Oiseau' },
-  { id: 'FISH', label: 'Poisson' },
-  { id: 'RODENT', label: 'Rongeur' },
-  { id: 'OTHER', label: 'Autre' },
+  { id: 'DOG', label: 'Dog' },
+  { id: 'CAT', label: 'Cat' },
+  { id: 'BIRD', label: 'Bird' },
+  { id: 'FISH', label: 'Fish' },
+  { id: 'RODENT', label: 'Rodent' },
+  { id: 'OTHER', label: 'Other' },
 ] as const;
 
 export const deliveryStatuses = [
-  { id: 'PREPARING', label: 'En préparation' },
-  { id: 'SHIPPED', label: 'Expédiée' },
-  { id: 'DELIVERED', label: 'Livrée' },
-  { id: 'RETURNED', label: 'Retournée' },
+  { id: 'PREPARING', label: 'Preparing' },
+  { id: 'SHIPPED', label: 'Shipped' },
+  { id: 'DELIVERED', label: 'Delivered' },
+  { id: 'RETURNED', label: 'Returned' },
 ] as const;
 
 const labels: Record<string, string> = {
-  PENDING: 'En attente',
+  PENDING: 'Pending',
   ACTIVE: 'Active',
-  SUSPENDED: 'Suspendue',
-  PAID: 'Payée',
-  SHIPPED: 'Expédiée',
-  DELIVERED: 'Livrée',
-  CANCELLED: 'Annulée',
-  REFUNDED: 'Remboursée',
-  PREPARING: 'En préparation',
-  RETURNED: 'Retournée',
-  SUCCESS: 'Réussi',
-  FAILED: 'Échoué',
-  CARD_TEST: 'Carte simulée',
-  CASH_ON_DELIVERY: 'À la livraison',
-  NORMAL: 'Normale',
+  SUSPENDED: 'Suspended',
+  PAID: 'Paid',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+  REFUNDED: 'Refunded',
+  PREPARING: 'Preparing',
+  RETURNED: 'Returned',
+  SUCCESS: 'Succeeded',
+  FAILED: 'Failed',
+  CARD_TEST: 'Test Card',
+  CASH_ON_DELIVERY: 'Cash on Delivery',
+  NORMAL: 'Standard',
   EXPRESS: 'Express',
-  DOG: 'Chien',
-  CAT: 'Chat',
-  BIRD: 'Oiseau',
-  FISH: 'Poisson',
-  RODENT: 'Rongeur',
-  OTHER: 'Autre',
-  CUSTOMER: 'Client',
+  DOG: 'Dog',
+  CAT: 'Cat',
+  BIRD: 'Bird',
+  FISH: 'Fish',
+  RODENT: 'Rodent',
+  OTHER: 'Other',
+  CUSTOMER: 'Customer',
 };
 
 export function labelOf(value: string | null | undefined) {
-  if (!value) return '—';
+  if (!value) return '-';
   return labels[value] ?? value;
 }

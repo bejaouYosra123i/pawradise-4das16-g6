@@ -77,18 +77,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function AuthMenu() {
   const auth = useAuth();
-  if (!auth.ready) return <span className="nav-auth muted">…</span>;
+  if (!auth.ready) return <span className="nav-auth muted">...</span>;
   if (!auth.authenticated) {
     return (
       <>
-        <button type="button" className="nav-auth" onClick={auth.login}>Connexion</button>
-        <button type="button" className="nav-auth" onClick={auth.register}>Inscription</button>
+        <button type="button" className="nav-auth" onClick={auth.login}>Sign in</button>
+        <button type="button" className="nav-auth" onClick={auth.register}>Sign up</button>
       </>
     );
   }
   return (
     <button type="button" className="nav-auth" onClick={auth.logout} title={auth.email ?? auth.userId ?? ''}>
-      Déconnexion
+      Sign out
     </button>
   );
 }

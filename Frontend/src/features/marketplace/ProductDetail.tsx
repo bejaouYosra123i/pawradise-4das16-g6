@@ -33,12 +33,12 @@ export function ProductDetail() {
 
   const addMutation = useMutation({
     mutationFn: () => {
-      if (!auth.userId) throw new Error('Connexion requise');
+      if (!auth.userId) throw new Error('Sign-in required');
       return marketplaceApi.addCartItem(auth.userId, { productId, quantity });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['mp-cart', auth.userId] });
-      setToast({ message: `${quantity} article(s) ajoute(s) au panier.`, kind: 'success' });
+      setToast({ message: `${quantity} item(s) added to cart.`, kind: 'success' });
     },
     onError: (err: unknown) => setToast({ message: apiMessage(err), kind: 'error' }),
   });
@@ -46,7 +46,7 @@ export function ProductDetail() {
   if (product.isLoading) {
     return (
       <div className="panel loading" aria-live="polite">
-        Chargement du produit...
+        Loading product...
       </div>
     );
   }
@@ -54,10 +54,10 @@ export function ProductDetail() {
   if (product.isError || !item) {
     return (
       <div className="panel error" role="alert">
-        <h2>Produit introuvable</h2>
-        <p>{product.isError ? apiMessage(product.error) : 'Identifiant invalide.'}</p>
+        <h2>Product not found</h2>
+        <p>{product.isError ? apiMessage(product.error) : 'Invalid product ID.'}</p>
         <Link className="btn secondary" to="/boutique">
-          Retour au catalogue
+          Back to catalog
         </Link>
       </div>
     );
@@ -69,16 +69,16 @@ export function ProductDetail() {
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <div className="card-heading" style={{ flexWrap: 'wrap' }}>
-        <nav className="mp-breadcrumb" aria-label="Fil d'Ariane">
-          <Link to="/boutique">Boutique</Link>
+        <nav className="mp-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/boutique">Marketplace</Link>
           <span>/</span>
-          <span>{item.categoryName || 'Catalogue'}</span>
+          <span>{item.categoryName || 'Catalog'}</span>
           <span>/</span>
           <strong>{item.name}</strong>
         </nav>
         <Link className="btn secondary mp-btn-sm" to="/boutique">
           <ArrowLeft size={15} style={{ marginRight: 6 }} />
-          Retour
+          Back
         </Link>
       </div>
 
@@ -89,9 +89,9 @@ export function ProductDetail() {
 
         <div className="mp-detail-info">
           <div className="card-heading">
-            <span className="mp-card-category">{item.categoryName || 'Catalogue PAWRADISE'}</span>
+            <span className="mp-card-category">{item.categoryName || 'PAWRADISE Catalog'}</span>
             <span className={`status-badge ${item.available ? 'status-ok' : 'status-danger'}`}>
-              {item.available ? 'Disponible' : 'Indisponible'}
+              {item.available ? 'Available' : 'Unavailable'}
             </span>
           </div>
 
@@ -101,32 +101,32 @@ export function ProductDetail() {
           </div>
 
           <div className="mp-meta-pills">
-            <span className="mp-meta-pill">Boutique : {item.shopName || `#${item.sellerId}`}</span>
-            {item.targetAnimal && <span className="mp-meta-pill">Animal : {labelOf(item.targetAnimal)}</span>}
-            <span className="mp-meta-pill">Stock : {item.stockQuantity} unite(s)</span>
+            <span className="mp-meta-pill">Shop: {item.shopName || `#${item.sellerId}`}</span>
+            {item.targetAnimal && <span className="mp-meta-pill">Animal: {labelOf(item.targetAnimal)}</span>}
+            <span className="mp-meta-pill">Stock: {item.stockQuantity} unit(s)</span>
           </div>
 
           {item.lowStock && item.available && (
             <div className="mp-alert warn">
-              <span>Stock faible : plus que {item.stockQuantity} unite(s) disponible(s).</span>
+              <span>Low stock: only {item.stockQuantity} unit(s) remaining.</span>
             </div>
           )}
 
           <p style={{ lineHeight: 1.65, color: 'var(--text)', margin: '4px 0' }}>
-            {item.description || 'Aucune description detaillee fournie par le vendeur.'}
+            {item.description || 'No detailed description provided by the seller.'}
           </p>
 
           {item.available ? (
             auth.authenticated ? (
               auth.hasRole('BUYER', 'SELLER') ? (
                 <div className="mp-qty-row">
-                  <div className="mp-qty-control" aria-label="Quantite">
+                  <div className="mp-qty-control" aria-label="Quantity">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       disabled={quantity <= 1}
                     >
-                      −
+                      -
                     </button>
                     <span>{quantity}</span>
                     <button
@@ -144,43 +144,43 @@ export function ProductDetail() {
                     onClick={() => addMutation.mutate()}
                   >
                     <ShoppingBag size={16} style={{ marginRight: 8 }} />
-                    {addMutation.isPending ? 'Ajout...' : 'Ajouter au panier'}
+                    {addMutation.isPending ? 'Adding...' : 'Add to cart'}
                   </button>
                   <Link className="btn secondary" to="/boutique/panier">
-                    Voir le panier
+                    View cart
                   </Link>
                 </div>
               ) : (
                 <div className="mp-alert warn">
-                  <span>Votre role actuel ne permet pas l'achat depuis le panier.</span>
+                  <span>Your current role does not allow cart purchases.</span>
                 </div>
               )
             ) : (
               <div className="mp-alert">
-                <span>Connectez-vous pour ajouter ce produit a votre panier.</span>
+                <span>Sign in to add this product to your cart.</span>
                 <button type="button" className="btn primary mp-btn-sm" onClick={auth.login}>
-                  Connexion
+                  Sign in
                 </button>
               </div>
             )
           ) : (
             <div className="mp-alert danger">
-              <span>Ce produit est actuellement en rupture de stock.</span>
+              <span>This product is currently out of stock.</span>
             </div>
           )}
 
           <div className="mp-trust-grid">
             <div className="mp-trust-item">
               <Truck size={16} color="var(--orange)" />
-              <span>Livraison suivie</span>
+              <span>Tracked delivery</span>
             </div>
             <div className="mp-trust-item">
               <ShieldCheck size={16} color="var(--orange)" />
-              <span>Paiement securise</span>
+              <span>Secure payment</span>
             </div>
             <div className="mp-trust-item">
               <Store size={16} color="var(--orange)" />
-              <span>Vendeur verifie</span>
+              <span>Verified seller</span>
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ export function ProductDetail() {
 
       {relatedItems.length > 0 && (
         <section style={{ marginTop: 10 }}>
-          <h2 style={{ marginBottom: 12 }}>Dans la meme categorie</h2>
+          <h2 style={{ marginBottom: 12 }}>In the same category</h2>
           <div className="mp-grid">
             {relatedItems.map((rel) => (
               <article key={rel.id} className="mp-card">
@@ -202,7 +202,7 @@ export function ProductDetail() {
                   <div className="mp-card-footer">
                     <Price value={rel.price} />
                     <Link className="btn secondary mp-btn-sm" to={`/boutique/produit/${rel.id}`}>
-                      Voir
+                      View
                     </Link>
                   </div>
                 </div>

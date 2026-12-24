@@ -21,8 +21,8 @@ export function rolesFromParsed(parsed: KeycloakTokenParsed | undefined): string
 }
 
 /**
- * Initialise Keycloak une seule fois en mode check-sso (PKCE S256).
- * Ne bloque pas la navigation publique si l'utilisateur n'est pas connecté ou si Keycloak est arrêté.
+ * Initializes Keycloak once in check-sso mode (PKCE S256).
+ * Does not block public browsing if the user is signed out or Keycloak is offline.
  */
 export function initKeycloak(): Promise<boolean> {
   if (!starting) {

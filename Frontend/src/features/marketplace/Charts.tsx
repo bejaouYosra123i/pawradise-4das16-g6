@@ -3,7 +3,7 @@ import { Empty } from './parts';
 
 export type ChartPoint = { label: string; value: number; hint?: string };
 
-/** Graphique SVG interactif en barres/aire avec infobulle au survol */
+/** Interactive SVG bar chart with hover tooltip */
 export function InteractiveBarChart({
   points,
   caption,
@@ -16,7 +16,7 @@ export function InteractiveBarChart({
   const [hovered, setHovered] = useState<number | null>(null);
 
   if (!points.length) {
-    return <Empty title="Pas encore de donnees" text="Le graphique se remplira avec les reponses du serveur." />;
+    return <Empty title="No data yet" text="The chart will populate once server data is available." />;
   }
 
   const max = Math.max(1, ...points.map((p) => p.value));
@@ -37,9 +37,9 @@ export function InteractiveBarChart({
         <figcaption>{caption}</figcaption>
         {hovered !== null && points[hovered] && (
           <span className="mp-chart-tooltip-pill">
-            {points[hovered].label} :{' '}
+            {points[hovered].label}:{' '}
             <strong>
-              {points[hovered].value.toLocaleString('fr-TN', { maximumFractionDigits: 3 })}
+              {points[hovered].value.toLocaleString('en-GB', { maximumFractionDigits: 3 })}
               {unit ? ` ${unit}` : ''}
             </strong>
           </span>
@@ -75,7 +75,7 @@ export function InteractiveBarChart({
             const x = padLeft + index * step + (step - barW) / 2;
             const y = padTop + chartH - barH;
             const isActive = hovered === index;
-            const shortLabel = point.label.length > 10 ? `${point.label.slice(0, 9)}…` : point.label.length === 10 && point.label[4] === '-' ? point.label.slice(5) : point.label;
+            const shortLabel = point.label.length > 10 ? `${point.label.slice(0, 9)}...` : point.label.length === 10 && point.label[4] === '-' ? point.label.slice(5) : point.label;
 
             return (
               <g
@@ -102,7 +102,7 @@ export function InteractiveBarChart({
                     fontWeight="700"
                     fill="#361b17"
                   >
-                    {point.value.toLocaleString('fr-TN', { maximumFractionDigits: 2 })}
+                    {point.value.toLocaleString('en-GB', { maximumFractionDigits: 2 })}
                   </text>
                 )}
                 <text
@@ -124,7 +124,7 @@ export function InteractiveBarChart({
   );
 }
 
-/** Repartition horizontale elegante pour statuts ou categories */
+/** Horizontal distribution breakdown for statuses or categories */
 export function DistributionPanel({
   title,
   items,
@@ -139,13 +139,13 @@ export function DistributionPanel({
       <div className="mp-chart-header">
         <figcaption>{title}</figcaption>
         <span className="muted" style={{ fontSize: 13 }}>
-          Total : <strong>{total}</strong>
+          Total: <strong>{total}</strong>
         </span>
       </div>
 
       {total === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          Aucune donnee disponible.
+          No data available.
         </p>
       ) : (
         <div className="mp-dist-list">
