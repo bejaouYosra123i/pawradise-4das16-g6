@@ -12,4 +12,9 @@ public class RemoteServiceException extends RuntimeException {
         super(message);
         this.status = status;
     }
+
+    public RemoteServiceException(HttpStatus status, String message, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+    }
 }

@@ -3,6 +3,7 @@ package com.pawradise.animal_rescue_service.client;
 import com.pawradise.animal_rescue_service.client.dto.MarketplaceOrderRequestDTO;
 import com.pawradise.animal_rescue_service.client.dto.MarketplaceOrderResponseDTO;
 import com.pawradise.animal_rescue_service.client.dto.MarketplaceProductDTO;
+import com.pawradise.animal_rescue.security.MarketplaceFeignConfiguration;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,7 +15,11 @@ import java.util.List;
 /**
  * Client OpenFeign vers le microservice marketplace (nom Eureka = "marketplace").
  */
-@FeignClient(name = "marketplace")
+@FeignClient(
+        name = "marketplace",
+        configuration = MarketplaceFeignConfiguration.class,
+        fallbackFactory = MarketplaceFallbackFactory.class
+)
 public interface MarketplaceClient {
 
     @GetMapping("/api/products")

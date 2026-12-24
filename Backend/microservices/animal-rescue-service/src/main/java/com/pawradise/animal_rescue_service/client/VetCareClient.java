@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 /**
  * Client OpenFeign vers le microservice vetcare-service (resolution par nom Eureka).
  */
-@FeignClient(name = "vetcare-service")
+@FeignClient(name = "vetcare-service", fallbackFactory = VetCareFallbackFactory.class)
 public interface VetCareClient {
 
     @GetMapping("/api/vetcare/animals/{animalId}/medical-record")

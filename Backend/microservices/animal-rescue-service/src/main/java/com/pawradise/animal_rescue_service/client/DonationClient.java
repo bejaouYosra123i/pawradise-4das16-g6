@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * Client OpenFeign vers le microservice partagé donation-service (Node.js) via Eureka.
  */
-@FeignClient(name = "donation-service")
+@FeignClient(name = "donation-service", fallbackFactory = DonationFallbackFactory.class)
 public interface DonationClient {
 
     @GetMapping("/api/resources")
