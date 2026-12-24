@@ -182,15 +182,21 @@ Le service **Donation & Resource Management** est un seul microservice déployab
 
 ## 🚀 Démarrage rapide
 
-> 🚧 *À compléter au fur et à mesure de l'avancement du projet.*
+Le Compose commun se trouve dans `Backend/microservices`. Sur la machine où les volumes et le réseau Docker du projet sont déjà présents, lancez depuis la racine du dépôt :
 
-```bash
-# Cloner le dépôt
-git clone https://github.com/bejaouYosra123i/pawradise-4das16-g6.git
-cd pawradise-4das16-g6
-
-# Lancer l'infrastructure (PostgreSQL, RabbitMQ, Keycloak, Eureka...)
+```powershell
+cd Backend\microservices
+docker compose config --quiet
 docker compose up -d
+docker compose ps
+```
+
+Les paramètres locaux requis doivent être dans `Backend/microservices/.env` (ne publiez pas ce fichier). Ce Compose réutilise les volumes de données existants et le réseau externe `pawradise-network`; sur une nouvelle machine, il faut d'abord créer/restaurer ces ressources ou adapter leurs déclarations. Évitez `docker compose down -v`, qui peut supprimer des données persistantes.
+
+Pour lancer deux instances du service Adoption :
+
+```powershell
+docker compose up -d --scale adoption-service=2
 ```
 
 **Prérequis prévus** : Java, Maven, Docker et Docker Compose, Node.js (frontend).
