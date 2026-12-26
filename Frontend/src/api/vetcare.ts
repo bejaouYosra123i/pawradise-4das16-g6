@@ -4,7 +4,7 @@ import { del, get, post, put, request } from './http';
 const base = '/vetcare/api/vetcare';
 
 export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
-export type Appointment = { id: number; dateTime: string; reason?: string; status: AppointmentStatus; animalId: number; ownerId?: number; rescueMissionId?: number };
+export type Appointment = { veterinarian?: any; id: number; dateTime: string; reason?: string; status: AppointmentStatus; animalId: number; ownerId?: number; rescueMissionId?: number };
 export type MedicalRecord = { id: number; animalId: number; bloodType?: string; allergies?: string; chronicConditions?: string; lastUpdated?: string };
 export type VaccinationStatus = { upToDate: boolean; overdueVaccines: string[]; vaccinations: { id: number; vaccineName: string; administeredAt: string; nextDueDate?: string }[] };
 export type Estimate = { totalCost: number; availableFunds: number; feasible: boolean; shortfall: number; lines: { requested: string; quantity: number; productName?: string; lineTotal?: number; available: boolean }[] };
@@ -13,6 +13,12 @@ export type Clearance = { animalId: number; cleared: boolean; blockers: string[]
 const patch = <T,>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined });
 
 export const vetcareApi = {
+  list: (path: string) => get<any[]>(`/vetcare/api/vetcare/${path}`),
+  add: (path: string, body: unknown) => post(`/vetcare/api/vetcare/${path}`, body),
+  remove: (path: string, id: number) => del(`/vetcare/api/vetcare/${path}/${id}`),
+  assign: (id: number, vetId: number) => put(`/vetcare/api/vetcare/appointments/${id}/veterinarian/${vetId}`, {}),
+  consult: (id: number, body: unknown) => post(`/vetcare/api/vetcare/appointments/${id}/consultation`, body),
+  consultations: (animalId: number) => get<any[]>(`/vetcare/api/vetcare/animals/${animalId}/consultations`),
   appointments: () => get<Appointment[]>(`${base}/appointments`),
   bookFromRequest: (body: unknown) => post<Appointment>(`${base}/appointments/from-rescue-request`, body),
   careFromMission: (missionId: number) => post<Appointment>(`${base}/appointments/from-rescue-mission/${missionId}`, {}),

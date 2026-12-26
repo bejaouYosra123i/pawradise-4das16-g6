@@ -16,4 +16,6 @@ public class Appointment {
     private Long animalId;                     // external ref
     private Long ownerId;                      // external ref
     private Long rescueMissionId;              // set when created from the RabbitMQ event
+    @ManyToOne
+    private Veterinarian veterinarian;
 }

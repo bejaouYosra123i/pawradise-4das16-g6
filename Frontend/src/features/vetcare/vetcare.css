@@ -6,3 +6,10 @@
 .vet-state { margin: 20px 0; }
 .vet-form { display: grid; gap: 14px; }
 .vet-form input { width: 100%; padding: 10px 12px; border: 1px solid #d5deea; border-radius: 12px; }
+
+.vetcare-page .vet-danger{color:#b42318;border-color:#b42318}
+.vet-status{padding:6px 14px;border-radius:99px;font-weight:700;background:#e8eefc;color:#1d4ed8}
+.vet-status.confirmed{background:#fff1dc;color:#9a4b00}
+.vet-status.completed{background:#e3f5ea;color:#166534}
+.vet-status.cancelled{background:#fde8e8;color:#b42318}
+.vet-form select,.vetcare-page .filter-controls select{padding:12px;border-radius:12px;border:1px solid #d6deea}
