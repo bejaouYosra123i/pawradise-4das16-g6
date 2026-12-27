@@ -11,7 +11,7 @@ export async function request<T>(path:string,init:RequestInit={}):Promise<T>{
     headers.set('Authorization',`Bearer ${token}`);
     const r=await fetch(base+path,{...init,headers});
     const data=await r.json().catch(()=>null);
-    if(!r.ok)throw new ApiError(r.status,data?.message||data?.error||`Request failed (${r.status})`,r.status===503||!!data?.service||!!data?.status,data);
+    if(!r.ok)throw new ApiError(r.status,r.status===403?'You do not have permission to do that (an ADMIN role is required to delete reports).':data?.message||data?.error||`Request failed (${r.status})`,r.status===503||!!data?.service||!!data?.status,data);
     return data as T;
   }catch(e){if(e instanceof ApiError)throw e;throw new ApiError(0,'Gateway unavailable. Check that the services are running.',true)}
 }

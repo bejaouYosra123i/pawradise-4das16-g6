@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 public class UploadController {
     private static final long MAX_SIZE = 5L * 1024 * 1024;
     private static final Map<String, String> TYPES = Map.of("image/jpeg", ".jpg", "image/png", ".png", "image/webp", ".webp");
+    private static final Set<String> EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
     private final Path folder;
     public UploadController(@Value("${lost-found.upload-dir:uploads/lost-found}") String uploadDir) {
         this.folder = Paths.get(uploadDir).toAbsolutePath().normalize();
@@ -36,11 +37,19 @@ public class UploadController {
         file.transferTo(folder.resolve(filename));
         return Map.of("url", "/lost-found/api/uploads/" + filename);
     }
-    @GetMapping("/{filename:[a-fA-F0-9]{32}\\.(jpg|png|webp)}")
+    @GetMapping("/{filename:.+}")
     public ResponseEntity<Resource> get(@PathVariable String filename) throws IOException {
+        int dot = filename.lastIndexOf('.');
+        String extension = dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+        if (!EXTENSIONS.contains(extension)) throw new IllegalArgumentException("Only JPEG, PNG and WebP images are allowed");
+        if (filename.contains("/") || filename.contains("\\") || filename.contains("..")) {
+            throw new IllegalArgumentException("Invalid filename");
+        }
         Path path = folder.resolve(filename).normalize();
-        if (!path.startsWith(folder) || !Files.isRegularFile(path)) return ResponseEntity.notFound().build();
-        String type = filename.endsWith(".png") ? "image/png" : filename.endsWith(".webp") ? "image/webp" : "image/jpeg";
+        if (!path.startsWith(folder) || !folder.equals(path.getParent()) || !Files.isRegularFile(path)) {
+            return ResponseEntity.notFound().build();
+        }
+        String type = extension.equals("png") ? "image/png" : extension.equals("webp") ? "image/webp" : "image/jpeg";
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(type)).cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic()).body(new UrlResource(path.toUri()));
     }
 }

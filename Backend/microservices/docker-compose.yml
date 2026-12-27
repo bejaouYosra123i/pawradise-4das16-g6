@@ -195,6 +195,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8081"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
@@ -206,9 +208,51 @@ services:
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
       SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - lost-and-found-service-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+  lost-and-found-service-2:
+    image: lost-and-found-service:local
+    depends_on:
+      lost-and-found-service:
+        condition: service_started
+      lostfound-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8091"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
+      SPRING_DATASOURCE_USERNAME: "lostfound"
+      SPRING_DATASOURCE_PASSWORD: "${LOSTFOUND_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "lost-and-found-service-2"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - lost-and-found-service-2-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -451,6 +495,8 @@ volumes:
   eureka-1-logs:
   eureka-2-logs:
   lost-and-found-service-logs:
+  lost-and-found-service-2-logs:
+  lost-and-found-service-uploads:
   adoption-service-logs:
   animal-rescue-service-logs:
   vetcare-service-logs:

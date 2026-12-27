@@ -45,6 +45,10 @@ export function getUsername(): string {
   return keycloak.tokenParsed?.preferred_username || 'Signed in';
 }
 
+export function isAdmin(): boolean {
+  return !!keycloak.tokenParsed?.realm_access?.roles?.includes('ADMIN');
+}
+
 export function logout(): Promise<void> {
   return keycloak.logout({ redirectUri: window.location.origin });
 }

@@ -15,7 +15,7 @@ public class RabbitConfig {
 
     public static final String EXCHANGE = "pawradise.events";
 
-    public static final String ROUTING_KEY_RESCUE_REFERRAL = "lostfound.animal.injured";
+    public static final String ROUTING_KEY_RESCUE_REFERRAL = "lostfound.rescue.requested";
     public static final String ROUTING_KEY_HOTZONE = "lostfound.lostpet.hotzone";
 
     public static final String QUEUE_ADOPTION_COMPLETED = "lostfound.adoption-completed";

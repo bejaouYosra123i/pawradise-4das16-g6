@@ -29,6 +29,19 @@ class SecurityConfigTest {
     }
 
     @Test
+    void permitsGetUploadsWithoutTokenButStillRequiresAuthenticationForOtherMethods() {
+        webTestClient.get()
+                .uri("/lost-found/api/uploads/0123456789abcdef0123456789abcdef.jpg")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.post()
+                .uri("/lost-found/api/uploads")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
     void acceptsRequestsWithAuthenticatedJwt() {
         webTestClient.get()
                 .uri("/not-routed")
