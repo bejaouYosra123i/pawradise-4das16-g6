@@ -11,7 +11,7 @@ services:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
     networks:
-      - pawradise-network
+      - monitoring
 
   grafana:
     image: grafana/grafana:11.2.2
@@ -28,12 +28,12 @@ services:
       - prometheus
     restart: unless-stopped
     networks:
-      - pawradise-network
+      - monitoring
 
 volumes:
   prometheus-data:
   grafana-data:
 
 networks:
-  pawradise-network:
-    external: true
+  monitoring:
+    driver: bridge

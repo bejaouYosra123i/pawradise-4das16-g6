@@ -2,16 +2,17 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'marketplace-service'
-    metrics_path: '/actuator/prometheus'
-    static_configs:
-      - targets: ['marketplace-service:8084']
-        labels:
-          service: 'marketplace'
-
   - job_name: 'marketplace-local'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['host.docker.internal:8084']
+      - targets: ['host.docker.internal:8084', 'host.docker.internal:8094']
         labels:
-          service: 'marketplace-local'
+          service: 'marketplace'
+
+  # Uncomment when running marketplace-service inside the shared Docker network:
+  # - job_name: 'marketplace-docker'
+  #   metrics_path: '/actuator/prometheus'
+  #   static_configs:
+  #     - targets: ['marketplace-service:8084']
+  #       labels:
+  #         service: 'marketplace'
