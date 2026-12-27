@@ -7,8 +7,21 @@ import '../lost-found/LostFoundList.css';
 import './vetcare.css';
 
 type Tab = 'appointments' | 'records' | 'directory' | 'tools';
-type Input = { name: string; label: string; type?: string; required?: boolean; value?: string | number; options?: [string | number, string][] };
-type Dialog = { title: string; inputs: Input[]; run: (v: Record<string, string>) => Promise<unknown> };
+type Input = { name: string; label: string; type?: string; required?: boolean; value?: string | number; options?: [string | number, string][]; hint?: string; placeholder?: string };
+type Dialog = { title: string; description?: string; inputs: Input[]; run: (v: Record<string, string>) => Promise<unknown> };
+
+function PawMark() {
+  return <svg viewBox="0 0 32 32" aria-hidden="true" className="vet-paw-mark"><ellipse cx="16" cy="20" rx="8" ry="6.5"/><ellipse cx="6.5" cy="12" rx="3.4" ry="4.4"/><ellipse cx="13.5" cy="7.5" rx="3.3" ry="4.2"/><ellipse cx="21" cy="7.5" rx="3.3" ry="4.2"/><ellipse cx="27" cy="12" rx="3.4" ry="4.4"/></svg>;
+}
+
+function CareToolIllustration({ kind }: { kind: 'estimate' | 'clearance' | 'reminders' }) {
+  return <svg className={`vet-tool-illustration ${kind}`} viewBox="0 0 92 72" aria-hidden="true">
+    <circle cx="46" cy="36" r="34" fill="#fff2e8"/>
+    {kind === 'estimate' && <><path d="M28 15h25l12 12v31H28z" fill="#fff" stroke="#243042" strokeWidth="2.5" strokeLinejoin="round"/><path d="M53 15v13h12" fill="none" stroke="#243042" strokeWidth="2.5"/><path d="M35 36h22M35 43h15" stroke="#243042" strokeWidth="2.5" strokeLinecap="round"/><circle cx="57" cy="53" r="12" fill="#cf5000"/><path d="M58 47c-5-2-8 4-2 6 6 2 3 8-3 5m3-14v16" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"/></>}
+    {kind === 'clearance' && <><path d="M46 13 67 21v16c0 13-9 22-21 27-12-5-21-14-21-27V21z" fill="#fff" stroke="#243042" strokeWidth="2.5" strokeLinejoin="round"/><path d="m36 38 7 7 14-15" fill="none" stroke="#cf5000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><circle cx="66" cy="20" r="7" fill="#cf5000"/><path d="m66 16 1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5-3 1.5.5-3.5-2.5-2.5 3.5-.5Z" fill="#fff"/></>}
+    {kind === 'reminders' && <><rect x="25" y="19" width="42" height="39" rx="6" fill="#fff" stroke="#243042" strokeWidth="2.5"/><path d="M25 30h42M35 14v10m22-10v10" stroke="#243042" strokeWidth="3" strokeLinecap="round"/><path d="M35 39h7m7 0h7m-21 9h7" stroke="#cf5000" strokeWidth="3" strokeLinecap="round"/><circle cx="63" cy="52" r="12" fill="#cf5000"/><path d="M63 45v8l5 3" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/></>}
+  </svg>;
+}
 
 const tabs: [Tab, string][] = [['appointments', 'Appointments'], ['records', 'Medical records'], ['directory', 'Directory'], ['tools', 'Care tools']];
 const date = (value?: string) => value ? new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
@@ -24,18 +37,22 @@ function FormDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
   };
   return <Modal title={dialog.title} onClose={onClose} confirmClose>
     <form className="vet-form" onSubmit={submit}>
-      {dialog.inputs.map(i => <Field key={i.name} label={i.label} required={i.required}>
-        {i.options ? <select name={i.name} required={i.required}><option value="">Choose…</option>{i.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <input name={i.name} type={i.type || 'text'} required={i.required} defaultValue={i.value} min={i.type === 'number' ? 0 : undefined} step="any"/>}
-      </Field>)}
-      {save.isError && <p className="filter-message" role="alert">{save.error.message}</p>}
-      <button className="btn primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</button>
+      <p className="vet-form-intro">{dialog.description || 'Complete the details below.'} <span>Fields marked * are required.</span></p>
+      <div className={`vet-form-fields ${dialog.inputs.length > 5 ? 'many-fields' : ''}`}>
+        {dialog.inputs.map(i => <Field key={i.name} label={i.label} required={i.required}>
+          {i.options ? <select name={i.name} required={i.required}><option value="">Choose an option…</option>{i.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <input name={i.name} type={i.type || 'text'} required={i.required} defaultValue={i.value} placeholder={i.placeholder} min={i.type === 'number' ? 0 : undefined} step={i.type === 'number' ? 'any' : undefined} autoComplete={i.type === 'email' ? 'email' : i.type === 'tel' ? 'tel' : undefined}/>}
+          {i.hint && <small className="vet-field-hint">{i.hint}</small>}
+        </Field>)}
+      </div>
+      {save.isError && <p className="filter-message vet-form-error" role="alert">{save.error.message}</p>}
+      <footer className="vet-form-footer"><button className="btn primary vet-submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</button></footer>
     </form>
   </Modal>;
 }
 
 function Card({ title, urgent, children }: { title: string; urgent?: boolean; children: ReactNode }) {
   return <article className={`compact-card ${urgent ? 'urgent-card' : ''}`}>
-    <div className="pet-card-body"><div className="card-title-row"><h2>{title}</h2></div>{children}</div>
+    <div className="pet-card-body"><div className="card-title-row"><span className="vet-card-paw"><PawMark/></span><h2>{title}</h2></div>{children}</div>
   </article>;
 }
 
@@ -49,6 +66,8 @@ export default function VetCarePage() {
   const [vaccinesFor, setVaccinesFor] = useState<number | null>(null);
   const [result, setResult] = useState<{ title: string; lines: string[] } | null>(null);
   const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null);
+  const [agendaDate, setAgendaDate] = useState(() => new Date());
+  const [agendaView, setAgendaView] = useState<'week' | 'day'>('week');
 
   const appointments = useQuery({ queryKey: ['vetcare', 'appointments'], queryFn: api.appointments, enabled: tab === 'appointments' });
   const records = useQuery({ queryKey: ['vetcare', 'records'], queryFn: api.records, enabled: tab === 'records' });
@@ -62,12 +81,12 @@ export default function VetCarePage() {
   const rows = (query: { data?: unknown }) => (query.data || []) as any[];
   const pick = (list: any[], name: (x: any) => string): [number, string][] => list.map(x => [x.id, name(x)]);
   const vetName = (v: any) => `Dr ${v.firstName} ${v.lastName}`;
-  const form = (title: string, inputs: Input[], run: Dialog['run']) => setDialog({ title, inputs, run });
+  const form = (title: string, inputs: Input[], run: Dialog['run'], description?: string) => setDialog({ title, inputs, run, description });
   const text = (name: string, lbl: string, required = false): Input => ({ name, label: lbl, required });
-  const addClinic = () => form('New clinic', [text('name', 'Name', true), text('description', 'Description'), text('address', 'Address'), text('city', 'City'), text('phone', 'Phone'), text('email', 'Email'), text('openingHours', 'Opening hours'), { name: 'emergencyService', label: 'Emergency service', options: [['true', 'Yes'], ['false', 'No']] }],
-    v => api.add('clinics', { ...v, emergencyService: v.emergencyService === 'true' }));
-  const addVet = () => form('New veterinarian', [text('firstName', 'First name', true), text('lastName', 'Last name', true), text('licenseNumber', 'License number', true), text('phone', 'Phone'), text('email', 'Email'), { name: 'userId', label: 'User ID', type: 'number' }, { name: 'status', label: 'Status', required: true, options: ['ACTIVE', 'ON_LEAVE', 'INACTIVE'].map(x => [x, label(x)]) }, { name: 'clinic', label: 'Clinic', required: true, options: pick(rows(clinics), c => c.name) }],
-    v => api.add('veterinarians', { ...v, userId: optional(v.userId), clinic: { id: Number(v.clinic) } }));
+  const addClinic = () => form('New clinic', [text('name', 'Clinic name', true), text('description', 'About this clinic'), text('address', 'Street address'), text('city', 'City'), { ...text('phone', 'Phone number'), type: 'tel' }, { ...text('email', 'Email address'), type: 'email' }, text('openingHours', 'Opening hours', false), { name: 'emergencyService', label: 'Emergency service', options: [['true', 'Yes, available'], ['false', 'No']] }],
+    v => api.add('clinics', { ...v, emergencyService: v.emergencyService === 'true' }), 'Set up the clinic profile and contact details.');
+  const addVet = () => form('New veterinarian', [text('firstName', 'First name', true), text('lastName', 'Last name', true), text('licenseNumber', 'License number', true), { ...text('phone', 'Phone number'), type: 'tel' }, { ...text('email', 'Email address'), type: 'email' }, { name: 'userId', label: 'Linked user ID', type: 'number', hint: 'Optional account identifier.' }, { name: 'status', label: 'Availability status', required: true, options: ['ACTIVE', 'ON_LEAVE', 'INACTIVE'].map(x => [x, label(x)]) }, { name: 'clinic', label: 'Assigned clinic', required: true, options: pick(rows(clinics), c => c.name) }],
+    v => api.add('veterinarians', { ...v, userId: optional(v.userId), clinic: { id: Number(v.clinic) } }), 'Add a trusted member to your veterinary team.');
   const addSpecialty = () => form('New specialty', [text('name', 'Name', true), text('description', 'Description')], v => api.add('specialties', v));
   const giveSpecialty = (vet: any) => form(`Specialty of ${vetName(vet)}`, [{ name: 'specialty', label: 'Specialty', required: true, options: pick(rows(specialties), x => x.name) }],
     v => api.add('veterinarian-specialities', { name: rows(specialties).find(x => x.id === Number(v.specialty))?.name, veterinarian: { id: vet.id }, specialty: { id: Number(v.specialty) } }));
@@ -93,14 +112,14 @@ export default function VetCarePage() {
     setResult({ title, lines });
   };
 
-  const book = () => setDialog({ title: 'Book from a rescue request', inputs: [
-    { name: 'rescueRequestId', label: 'Rescue request ID', type: 'number', required: true },
-    { name: 'ownerId', label: 'Owner ID', type: 'number' },
-    { name: 'dateTime', label: 'Date and time (optional if urgent)', type: 'datetime-local' },
-    { name: 'reason', label: 'Reason' },
+  const book = () => setDialog({ title: 'Book from a rescue request', description: 'Connect an incoming rescue request with a veterinary visit.', inputs: [
+    { name: 'rescueRequestId', label: 'Rescue request ID', type: 'number', required: true, hint: 'Find this ID on the rescue request.' },
+    { name: 'ownerId', label: 'Owner ID', type: 'number', hint: 'Optional when the request already includes an owner.' },
+    { name: 'dateTime', label: 'Preferred date and time', type: 'datetime-local', hint: 'Leave blank for urgent cases.' },
+    { name: 'reason', label: 'Visit notes', placeholder: 'What care does this animal need?' },
   ], run: v => api.bookFromRequest({ rescueRequestId: Number(v.rescueRequestId), ownerId: optional(v.ownerId), dateTime: v.dateTime || null, reason: v.reason || null }) });
-  const postRescue = () => setDialog({ title: 'Schedule post-rescue care', inputs: [
-    { name: 'missionId', label: 'Rescue mission ID', type: 'number', required: true },
+  const postRescue = () => setDialog({ title: 'Schedule post-rescue care', description: 'Create the follow-up appointment linked to a rescue mission.', inputs: [
+    { name: 'missionId', label: 'Rescue mission ID', type: 'number', required: true, hint: 'Enter the mission number from Animal Rescue.' },
   ], run: v => api.careFromMission(Number(v.missionId)) });
   const reschedule = (a: Appointment) => setDialog({ title: 'Reschedule appointment', inputs: [
     { name: 'dateTime', label: 'New date and time', type: 'datetime-local', required: true },
@@ -147,12 +166,25 @@ export default function VetCarePage() {
     return past || (a.dateTime < now ? b.dateTime.localeCompare(a.dateTime) : a.dateTime.localeCompare(b.dateTime));
   });
   const shownRecords = ((records.data || []) as MedicalRecord[]).filter(r => match(r.animalId, r.bloodType, r.allergies, r.chronicConditions));
+  const startOfWeek = (value: Date) => { const d = new Date(value); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  const weekStart = startOfWeek(agendaDate);
+  const agendaDays = agendaView === 'day' ? [new Date(agendaDate)] : Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(d.getDate() + i); return d; });
+  const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const apptDay = (value: string) => dayKey(new Date(value));
+  const moveAgenda = (amount: number) => setAgendaDate(current => { const d = new Date(current); d.setDate(d.getDate() + amount * (agendaView === 'week' ? 7 : 1)); return d; });
+  const agendaLabel = agendaView === 'week'
+    ? `${weekStart.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : agendaDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const todayKey = dayKey(new Date());
+  const todayCount = ((appointments.data || []) as Appointment[]).filter(a => apptDay(a.dateTime) === todayKey && a.status !== 'CANCELLED').length;
+  const upcomingCount = ((appointments.data || []) as Appointment[]).filter(a => a.dateTime >= new Date().toISOString() && ['SCHEDULED', 'CONFIRMED'].includes(a.status)).length;
+  const calendarAppointments = shownAppointments.filter(a => agendaDays.some(d => apptDay(a.dateTime) === dayKey(d)) && a.status !== 'CANCELLED');
   const query = tab === 'records' ? records : appointments;
   const empty = tab === 'records' ? !shownRecords.length : !shownAppointments.length;
 
   return <section className="module lost-found-page vetcare-page">
     <header className="module-head">
-      <div><span className="eyebrow">PAWRADISE · Health and care</span><h1>VetCare</h1><p>Appointments, medical records and vaccinations for every animal.</p></div>
+      <div><span className="eyebrow"><PawMark/> PAWRADISE · Health and care</span><h1>VetCare</h1><p>Appointments, medical records and vaccinations for every animal.</p></div>
       <div className="page-header-action">
         {tab === 'appointments' && <><button className="btn secondary" onClick={postRescue}>Post-rescue care</button><button className="btn primary" onClick={book}>Book appointment</button></>}
         {tab === 'records' && <button className="btn primary" onClick={() => editRecord()}>New medical record</button>}
@@ -174,25 +206,47 @@ export default function VetCarePage() {
       {rows(clinics).map(c => <Card key={`c${c.id}`} title={c.name}><p className="card-description">{[c.address, c.city, c.phone, c.openingHours, c.emergencyService && 'Emergency service'].filter(Boolean).join(' · ') || 'Clinic'}</p><div className="vet-actions">{remove('clinics', c.id)}</div></Card>)}
       {rows(specialties).map(x => <Card key={`s${x.id}`} title={x.name}><p className="card-description">{x.description || 'Specialty'}</p><div className="vet-actions">{remove('specialties', x.id)}</div></Card>)}
     </div> : tab === 'tools' ? <div className="report-grid">
-      <Card title="Treatment estimate"><p className="card-description">Compare treatment cost with the shelter’s available funds.</p><button className="card-details" onClick={estimate}>Estimate</button></Card>
-      <Card title="Adoption clearance"><p className="card-description">Check that an animal is medically ready for adoption.</p><button className="card-details" onClick={clearance}>Check</button></Card>
-      <Card title="Vaccine reminders"><p className="card-description">Send reminders for vaccines that are due.</p><button className="card-details" disabled={act.isPending} onClick={reminders}>Send reminders</button></Card>
-    </div> : query.isLoading || query.isError || empty ? <div className="vet-state">
-      <DataState loading={query.isLoading} error={query.error?.message} empty={empty} onRetry={() => void query.refetch()} emptyTitle={tab === 'records' ? 'No medical records' : 'No appointments'} emptyText="Create one with the button above, or change your search."/>
-    </div> : <div className="report-grid">
-      {tab === 'appointments' ? shownAppointments.map(a => <Card key={a.id} title={`Animal #${a.animalId}`}>
+      <Card title="Treatment estimate"><div className="vet-tool-card"><CareToolIllustration kind="estimate"/><div><p className="card-description">Compare treatment cost with the shelter’s available funds.</p><button className="card-details" onClick={estimate}>Estimate</button></div></div></Card>
+      <Card title="Adoption clearance"><div className="vet-tool-card"><CareToolIllustration kind="clearance"/><div><p className="card-description">Check that an animal is medically ready for adoption.</p><button className="card-details" onClick={clearance}>Check</button></div></div></Card>
+      <Card title="Vaccine reminders"><div className="vet-tool-card"><CareToolIllustration kind="reminders"/><div><p className="card-description">Send reminders for vaccines that are due.</p><button className="card-details" disabled={act.isPending} onClick={reminders}>Send reminders</button></div></div></Card>
+    </div> : tab === 'appointments' ? <>
+      <section className="vet-overview" aria-label="Appointment overview">
+        <article><span className="vet-overview-icon">◷</span><div><strong>{todayCount}</strong><span>Appointments today</span></div></article>
+        <article><span className="vet-overview-icon">↗</span><div><strong>{upcomingCount}</strong><span>Upcoming appointments</span></div></article>
+        <article><span className="vet-overview-icon">✓</span><div><strong>{((appointments.data || []) as Appointment[]).filter(a => a.status === 'COMPLETED').length}</strong><span>Completed visits</span></div></article>
+      </section>
+      <section className="vet-agenda" aria-label="Appointment calendar">
+        <header className="vet-agenda-head">
+          <div className="vet-agenda-navigation"><button aria-label="Previous period" onClick={() => moveAgenda(-1)}>‹</button><button className="vet-today" onClick={() => setAgendaDate(new Date())}>Today</button><button aria-label="Next period" onClick={() => moveAgenda(1)}>›</button><h2>{agendaLabel}</h2></div>
+          <div className="filter-segmented" role="group" aria-label="Calendar view"><button aria-pressed={agendaView === 'day'} onClick={() => setAgendaView('day')}>Day</button><button aria-pressed={agendaView === 'week'} onClick={() => setAgendaView('week')}>Week</button></div>
+        </header>
+        {query.isLoading || query.isError ? <div className="vet-state"><DataState loading={query.isLoading} error={query.error?.message} empty={false} onRetry={() => void query.refetch()} /></div> : <div className={`vet-calendar ${agendaView}`}>
+          <div className="vet-calendar-corner" />
+          {agendaDays.map(d => <div className={`vet-day-head ${dayKey(d) === todayKey ? 'is-today' : ''}`} key={dayKey(d)}><span>{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span><strong>{d.getDate()}</strong><small>{shownAppointments.filter(a => apptDay(a.dateTime) === dayKey(d) && a.status !== 'CANCELLED').length} visits</small></div>)}
+          <div className="vet-time-rail">{Array.from({ length: 11 }, (_, i) => <span key={i}>{String(i + 8).padStart(2, '0')}:00</span>)}</div>
+          {agendaDays.map(d => <div className="vet-day-column" key={dayKey(d)}>{Array.from({ length: 11 }, (_, i) => <span className="vet-hour-line" key={i} />)}{calendarAppointments.filter(a => apptDay(a.dateTime) === dayKey(d)).map(a => {
+            const at = new Date(a.dateTime); const minutes = at.getHours() * 60 + at.getMinutes(); const top = Math.max(0, (minutes - 480) * 1.05); const height = a.status === 'CANCELLED' ? 48 : 54;
+            return <button key={a.id} className={`vet-calendar-event ${a.status.toLowerCase()}`} style={{ top, height }} title={`${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · Animal #${a.animalId} · ${a.reason || 'Appointment'}`} onClick={() => setResult({ title: `Appointment · Animal #${a.animalId}`, lines: [date(a.dateTime), a.reason || 'No reason given', `Status: ${label(a.status)}`, ...(a.veterinarian ? [vetName(a.veterinarian)] : ['No veterinarian assigned'])] })}>
+              <strong>{at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · #{a.animalId}</strong><span>{a.reason || 'Appointment'}</span>
+            </button>;
+          })}</div>)}
+        </div>}
+      </section>
+      <div className="vet-list-heading"><h2>Appointment list</h2><span>{shownAppointments.length} {shownAppointments.length === 1 ? 'visit' : 'visits'}</span></div>
+      {empty ? <div className="vet-state"><DataState loading={false} empty onRetry={() => void appointments.refetch()} emptyTitle="No appointments match" emptyText="Try another date, status or search." /></div> : <div className="report-grid">
+      {shownAppointments.map(a => <Card key={a.id} title={`Animal #${a.animalId}`}>
         <div className="card-meta"><time>{date(a.dateTime)}</time></div>
         <p className="card-description">{a.reason || 'No reason given'}</p>
         {a.veterinarian && <p className="card-description">{vetName(a.veterinarian)}</p>}
         <div className="card-footer"><span className={`vet-status ${a.status.toLowerCase()}`}>{label(a.status)}</span></div>
         {(a.status === 'SCHEDULED' || a.status === 'CONFIRMED') && <div className="vet-actions">
-          <button className="card-details" onClick={() => consult(a)}>Consultation</button>
-          <button className="card-details" onClick={() => assign(a)}>Assign vet</button>
-          <button className="card-details" onClick={() => reschedule(a)}>Reschedule</button>
-          <button className="card-details" onClick={() => act.mutate(() => api.setStatus(a.id, 'complete'))}>Complete</button>
-          <button className="card-details" onClick={() => setConfirm({ message: 'Cancel this appointment?', run: () => api.setStatus(a.id, 'cancel') })}>Cancel</button>
+          <button className="card-details" onClick={() => consult(a)}>Consultation</button><button className="card-details" onClick={() => assign(a)}>Assign vet</button><button className="card-details" onClick={() => reschedule(a)}>Reschedule</button><button className="card-details" onClick={() => act.mutate(() => api.setStatus(a.id, 'complete'))}>Complete</button><button className="card-details" onClick={() => setConfirm({ message: 'Cancel this appointment?', run: () => api.setStatus(a.id, 'cancel') })}>Cancel</button>
         </div>}
-      </Card>) : shownRecords.map(r => <Card key={r.id} title={`Animal #${r.animalId}`} urgent={!!real(r.chronicConditions)}>
+      </Card>)}</div>}
+    </> : query.isLoading || query.isError || empty ? <div className="vet-state">
+      <DataState loading={query.isLoading} error={query.error?.message} empty={empty} onRetry={() => void query.refetch()} emptyTitle={tab === 'records' ? 'No medical records' : 'No appointments'} emptyText="Create one with the button above, or change your search."/>
+    </div> : <div className="report-grid">
+      {shownRecords.map(r => <Card key={r.id} title={`Animal #${r.animalId}`} urgent={!!real(r.chronicConditions)}>
         <div className="card-info-chips">{r.bloodType && <span>Blood {r.bloodType}</span>}{real(r.allergies) && <span>{r.allergies}</span>}</div>
         <p className="card-description">{real(r.chronicConditions) || 'No chronic conditions'}</p>
         <div className="vet-actions">
