@@ -32,7 +32,14 @@ Dans `http://localhost:8180`, créez ou sélectionnez le realm `pawradise`, puis
 
 Pour Animal Rescue, créez les rôles realm `USER`, `RESCUE_SERVICE` et `ADMIN`, puis attribuez `USER` à un utilisateur ordinaire de test. Un utilisateur connecté avec `USER` peut créer une demande; les opérations de gestion exigent `RESCUE_SERVICE` ou `ADMIN`. Marketplace utilise ses propres rôles, notamment `BUYER`, `SELLER` et `DONATION_SERVICE`; ils ne sont pas requis pour Animal Rescue.
 
-Pour les commandes Animal Rescue envoyées à Marketplace, créez aussi le client confidentiel `animal-rescue-service`, activez son compte de service et attribuez-lui le rôle realm `RESCUE_SERVICE`. Définissez son secret local comme `KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET` dans l’environnement de lancement du service. Le secret n'est pas stocké dans Git. Marketplace peut également demander `KEYCLOAK_ADMIN_CLIENT_SECRET` pour synchroniser les vendeurs.
+Pour les commandes Animal Rescue envoyées à Marketplace, créez aussi le client confidentiel `animal-rescue-service`, activez son compte de service et attribuez-lui le rôle realm `RESCUE_SERVICE`. Définissez son secret local comme `KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET` dans l’environnement de lancement du service. Le secret n'est pas stocké dans Git.
+
+Pour la synchronisation automatique du rôle realm `SELLER` lors de l'activation ou de la suspension d'une boutique par `marketplace-service` (`KeycloakAdminService`), créez manuellement dans le realm `pawradise` le client confidentiel `marketplace-admin-client` :
+- **Client authentication** : activé (`publicClient: false`)
+- **Service accounts roles** : activé (`serviceAccountsEnabled: true`)
+- **Permissions (Service Account Roles → client `realm-management`)** : attribuez `view-realm`, `view-users` et `manage-users` (permet la lecture de `/roles/SELLER` et la mise à jour de `/users/{userId}/role-mappings/realm`).
+- **Secret** : copiez le secret généré dans la variable d'environnement locale `KEYCLOAK_ADMIN_CLIENT_SECRET` au lancement de `marketplace-service` — ne le commitez jamais dans Git et ne l'ajoutez pas dans `realm-pawradise.json`.
+- **Rôles utilisateurs Marketplace** : `BUYER` et `SELLER` sont déclarés dans `realm-pawradise.json` (sans suppression des rôles existants). Le rôle `SELLER` n'est jamais attribué automatiquement à tous les acheteurs : il s'accorde uniquement après validation d'une boutique par un compte `ADMIN`.
 
 L'interface impose la connexion Keycloak et ajoute le jeton Bearer aux appels via la Gateway. La Gateway et Animal Rescue valident le jeton. L'authentification des autres microservices et la propagation de jetons par les appels Feign d'Adoption restent à configurer séparément.
 
