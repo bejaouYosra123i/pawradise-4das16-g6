@@ -297,6 +297,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  font-size: 14px;
   transition: transform 0.3s ease;
 }
 
@@ -385,6 +386,7 @@
   font-size: 19px;
   font-weight: 850;
   color: var(--heading);
+  white-space: nowrap;
 }
 
 .mp-card-footer {
@@ -468,6 +470,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  font-size: 14px;
 }
 
 .mp-detail-info {
@@ -993,6 +996,9 @@
 }
 
 @media (max-width: 960px) {
+  .mp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .mp-hero {
     grid-template-columns: 1fr;
     padding: 24px;

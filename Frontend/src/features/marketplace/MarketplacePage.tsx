@@ -27,8 +27,16 @@ export default function MarketplacePage() {
   });
 
   useEffect(() => {
-    const onUnauthorized = () => setAuthToast('Session expired or sign-in required (401).');
-    const onForbidden = () => setAuthToast('Access denied for your role (403).');
+    const isMarketplaceEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ path?: string }>).detail;
+      return !detail?.path || detail.path.startsWith('/marketplace/');
+    };
+    const onUnauthorized = (event: Event) => {
+      if (isMarketplaceEvent(event)) setAuthToast('Session expired or sign-in required (401).');
+    };
+    const onForbidden = (event: Event) => {
+      if (isMarketplaceEvent(event)) setAuthToast('Access denied for your role (403).');
+    };
     window.addEventListener('pawradise-unauthorized', onUnauthorized);
     window.addEventListener('pawradise-forbidden', onForbidden);
     return () => {

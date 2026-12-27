@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Toast } from '../../components/ui';
 import { apiMessage } from './logic';
 import { animals, labelOf } from './labels';
-import { Empty, Price, SkeletonGrid } from './parts';
+import { Empty, Price, ProductImage, SkeletonGrid } from './parts';
 
 type SortKey = 'default' | 'price-asc' | 'price-desc' | 'available';
 
@@ -275,7 +275,7 @@ function ProductCard({
   return (
     <article className="mp-card">
       <Link to={`/boutique/produit/${product.id}`} className="mp-photo">
-        {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : <span aria-hidden="true">🐾</span>}
+        <ProductImage src={product.imageUrl} alt={product.name} />
         {product.targetAnimal && <span className="mp-animal-chip">{labelOf(product.targetAnimal)}</span>}
         <span className={`mp-stock-pill ${stockClass}`}>{stockText}</span>
       </Link>

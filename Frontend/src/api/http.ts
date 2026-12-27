@@ -53,8 +53,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     const r = await fetch(base + path, { ...init, headers });
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-      if (r.status === 401) window.dispatchEvent(new CustomEvent('pawradise-unauthorized'));
-      if (r.status === 403) window.dispatchEvent(new CustomEvent('pawradise-forbidden'));
+      if (r.status === 401) window.dispatchEvent(new CustomEvent('pawradise-unauthorized', { detail: { path } }));
+      if (r.status === 403) window.dispatchEvent(new CustomEvent('pawradise-forbidden', { detail: { path } }));
       throw new ApiError(
         r.status,
         messageOf(data, r.status),

@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Toast } from '../../components/ui';
 import { apiMessage } from './logic';
 import { labelOf } from './labels';
-import { Price } from './parts';
+import { Price, ProductImage } from './parts';
 
 export function ProductDetail() {
   const { id } = useParams();
@@ -84,7 +84,7 @@ export function ProductDetail() {
 
       <section className="mp-detail-grid">
         <div className="mp-detail-photo">
-          {item.imageUrl ? <img src={item.imageUrl} alt={item.name} /> : <span aria-hidden="true">🐾</span>}
+          <ProductImage src={item.imageUrl} alt={item.name} />
         </div>
 
         <div className="mp-detail-info">
@@ -193,7 +193,7 @@ export function ProductDetail() {
             {relatedItems.map((rel) => (
               <article key={rel.id} className="mp-card">
                 <Link to={`/boutique/produit/${rel.id}`} className="mp-photo">
-                  {rel.imageUrl ? <img src={rel.imageUrl} alt={rel.name} /> : <span aria-hidden="true">🐾</span>}
+                  <ProductImage src={rel.imageUrl} alt={rel.name} />
                 </Link>
                 <div className="mp-card-body">
                   <h2>

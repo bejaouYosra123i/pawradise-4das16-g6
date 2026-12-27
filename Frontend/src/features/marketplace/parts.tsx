@@ -1,8 +1,22 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import { StatusBadge } from '../../components/ui';
 import { labelOf } from './labels';
 import { money } from './logic';
+
+export function ProductImage({ src, alt }: { src: string | null | undefined; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return <span aria-hidden="true">🐾</span>;
+  }
+
+  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+}
 
 export function MpStatus({ value }: { value: string | null | undefined }) {
   return <StatusBadge status={value ?? ''} label={labelOf(value)} />;
