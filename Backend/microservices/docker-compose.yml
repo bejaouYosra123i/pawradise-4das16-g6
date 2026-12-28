@@ -352,6 +352,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       PORT: "8086"
       MONGO_URI: "${MONGO_URI}"
@@ -359,6 +361,8 @@ services:
       HOST_IP: "donation-service"
       RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
       GATEWAY_URL: "http://api-gateway:8888"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
       TMPDIR: /app/tmp
     volumes:
       - donation-service-tmp:/app/tmp
@@ -374,7 +378,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KEYCLOAK_ADMIN: "admin"
       KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
@@ -383,6 +387,7 @@ services:
       - "8180:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
+      - ../../realm-pawradise.json:/opt/keycloak/data/import/realm-pawradise.json:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
       interval: 10s

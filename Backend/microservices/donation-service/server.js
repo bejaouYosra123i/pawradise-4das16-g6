@@ -7,6 +7,7 @@ const { startRabbitMQ } = require('./rabbitmq');
 const registerRoutes = require('./routes');
 const registerDocs = require('./docs');
 const errorHandler = require('./middleware/errorHandler');
+const { requireAuth, enforceDeleteAdmin } = require('./middleware/auth');
 
 const app = express();
 app.use(cors());
@@ -20,6 +21,7 @@ app.get('/health', (req, res) => {
   });
 });
 
+app.use('/api', requireAuth, enforceDeleteAdmin);
 registerRoutes(app);
 registerDocs(app);
 app.use(errorHandler);
