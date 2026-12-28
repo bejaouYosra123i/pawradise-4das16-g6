@@ -34,32 +34,83 @@ Pawradise réunit tous ces acteurs dans un même écosystème numérique.
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Architecture finale (Validation 2)
 
-Les clients (web et mobile) passent par une **API Gateway** qui assure le routage et le contrôle d'accès (JWT).
-Chaque microservice est une application **Spring Boot** indépendante avec **sa propre base PostgreSQL**.
-Les services communiquent en **REST (OpenFeign)** pour les réponses immédiates et via **RabbitMQ** pour les événements asynchrones.
+Les clients passent **uniquement** par l'**API Gateway** (`:8888`), qui assure le routage dynamique `lb://` via **Eureka** (double instance `:8761` / `:8762`), la résilience (**Resilience4j** Circuit Breaker) et la validation des jetons JWT **Keycloak** (`:8180`, realm `pawradise`).
+Les services communiquent de manière synchrone (via Eureka avec répartition de charge et propagation JWT) et asynchrone via **RabbitMQ** (`pawradise.events`).
 
+### Ports et bases de données réels
+
+| Composant | Port(s) | Base de données / Technologie |
+|---|---|---|
+| **Frontend React (Vite dev / Nginx Docker)** | `5173` / `3000` | React 18, TypeScript, Vite, Keycloak PKCE S256 |
+| **API Gateway** | `8888` | Spring Cloud Gateway (WebFlux), JWT, Resilience4j, Swagger unifié |
+| **Eureka Server 1 / 2** | `8761` / `8762` | Spring Cloud Netflix Eureka (réplication pair à pair) |
+| **Keycloak** | `8180` | OpenID Connect / OAuth2 (realm `pawradise`) |
+| **RabbitMQ** | `5672` (UI `15672`) | Exchange `pawradise.events` |
+| **MS1 Lost & Found** | `8081` | Spring Boot · PostgreSQL `lostfound_db` (`5440`) |
+| **MS2 Animal Rescue** | `8082` | Spring Boot · PostgreSQL `animalrescue_db` (`5431`) |
+| **MS3 VetCare** | `8083` | Spring Boot · PostgreSQL `vetcare_db` (`5439`) |
+| **MS4 Pet Marketplace** | `8084` (+ `8094` `instance2`) | Spring Boot · PostgreSQL `marketplace_db` (`5432`) |
+| **MS5 Adoption** | `8085` | Spring Boot · PostgreSQL `adoption_db` (`5438`) |
+| **MS6 Donation & Resource (partagé)** | `8086` | Node.js · MongoDB `donation_db` (`27017`) |
+| **Prometheus / Grafana (observabilité)** | `9090` / `3001` | Stack optionnelle `monitoring/docker-compose.monitoring.yml` |
+
+> Les diagrammes finaux et séquences des scénarios démontrés se trouvent dans [`Documentation/Diagrams/ARCHITECTURE_ET_SEQUENCES_V2.md`](./Documentation/Diagrams/ARCHITECTURE_ET_SEQUENCES_V2.md) (en complément des diagrammes de conception Validation 1 dans [`Documentation/Diagrams`](./Documentation/Diagrams)).
+
+### Écarts par rapport à la conception de Validation 1 (et justification)
+
+| Élément | Validation 1 | Validation 2 (implémenté) | Justification |
+|---|---|---|---|
+| **Port API Gateway** | `:8080` | `:8888` | Évite les conflits avec Keycloak et aligne le proxy Frontend (`vite.config.ts`, `nginx.conf`). |
+| **Ports Adoption / VetCare** | `:8083` / `:8085` | VetCare `:8083` · Adoption `:8085` | Harmonisation avec les configurations effectives des modules et Compose. |
+| **Config Server** | Prévu sur `:8888` | Non déployé | Configuration externalisée via `application.properties`, profils et variables d'environnement Docker. |
+| **Haute disponibilité Eureka** | 1 instance (`:8761`) | **2 instances** (`:8761` & `:8762`) | Réplication pair à pair et tolérance aux pannes. |
+| **Base Donation & Resource** | PostgreSQL | **MongoDB** (`27017`, Node.js) | Service partagé polyglotte adapté aux documents de dons/campagnes. |
+| **Client HTTP synchrone (Marketplace)** | OpenFeign | **`RestClient @LoadBalanced`** (via Eureka) | API Spring Boot native avec intercepteur de propagation JWT et gestion d'indisponibilité (`503`). |
+| **Erreurs API (Marketplace)** | Format JSON simple | **RFC 9457 `ProblemDetail`** (+ `message`/`timestamp`) | Standard HTTP lisible avec rétrocompatibilité Frontend. |
+| **Frontend** | Angular / React + Flutter | **React 18 (Vite)** | Consolidation sur une SPA unique consommant uniquement `/api/**` via la Gateway. |
+| **Valeur ajoutée** | Non prévue | **Prometheus + Grafana + CI GitHub Actions** | Métriques `/actuator/prometheus`, dashboard pré-provisionné et tests automatisés. |
+
+### Comptes et rôles de test Keycloak (realm `pawradise`)
+
+- **Client public Frontend** : `pawradise-frontend` (Standard Flow + PKCE `S256`, `redirectUris`: `http://localhost:5173/*`, `http://localhost:3000/*`).
+- **Rôles realm déclarés** (`Documentation/realm-pawradise.json` et `realm-pawradise.json`) : `USER`, `BUYER`, `SELLER`, `ADMIN`, `ADOPTION_SERVICE`, `RESCUE_SERVICE` *(+ `DONATION_SERVICE` si utilisé)*.
+- **Compte de démonstration dans l'export** : `testuser` (`USER`). Pour démontrer les parcours Marketplace (`BUYER`, `SELLER`, `ADMIN`), créer/attribuer ces rôles distincts localement dans Keycloak (`http://localhost:8180`) sans jamais attribuer `SELLER` par défaut à tous les acheteurs.
+- **Client confidentiel `marketplace-admin-client`** : `serviceAccountsEnabled: true`, rôles `realm-management` (`view-realm`, `view-users`, `manage-users`), secret fourni uniquement via la variable d'environnement `KEYCLOAK_ADMIN_CLIENT_SECRET` (jamais dans Git — voir [`Frontend/README.md`](./Frontend/README.md)).
+
+### Démarrage rapide
+
+**1. Docker Compose (stack complète)** — copier `Backend/microservices/.env.example` en `Backend/microservices/.env` puis renseigner les valeurs locales :
+
+```powershell
+cd Backend\microservices
+docker compose config --quiet
+docker compose up -d
+docker compose ps
 ```
-Client (Web / Mobile)
-        │  Bearer JWT
-        ▼
-   API Gateway :8080  ◄── Keycloak :8180 (OAuth2 / JWT)
-        │
-        ├── MS1 Lost & Found       :8081 ── lostandfound_db
-        ├── MS2 Animal Rescue      :8082 ── animalrescue_db
-        ├── MS3 Adoption           :8083 ── adoption_db
-        ├── MS4 Pet Marketplace    :8084 ── marketplace_db
-        ├── MS5 VetCare            :8085 ── vetcare_db
-        └── MS6 Donation & Resource:8086 ── donation_db
-                    │
-              RabbitMQ :5672 (UI :15672)
 
-Eureka Server :8761  ·  Config Server :8888 (config-repo sur GitHub)
-Le tout orchestré par Docker Compose
+**2. Monitoring optionnel (Prometheus + Grafana)** — depuis la racine du dépôt :
+
+```powershell
+docker compose -f monitoring/docker-compose.monitoring.yml up -d
 ```
 
-> Les schémas détaillés se trouvent dans [`Documentation/Diagrams`](./Documentation/Diagrams).
+- Prometheus : `http://localhost:9090/targets`
+- Grafana : `http://localhost:3001/d/pawradise-marketplace/pawradise-marketplace-monitoring` (`admin` / `admin`)
+
+**3. Frontend local (développement)** :
+
+```powershell
+cd Frontend
+npm install
+npm run dev
+```
+
+- Interface : `http://localhost:5173` (proxy `/api` → `http://localhost:8888`)
+- Swagger UI unifié via la Gateway : `http://localhost:8888/swagger-ui.html` (définition **Marketplace** : `/marketplace/v3/api-docs`)
+- Collection Postman : [`Documentation/Pawradise_Marketplace.postman_collection.json`](./Documentation/Pawradise_Marketplace.postman_collection.json)
+- Export realm Keycloak : [`Documentation/realm-pawradise.json`](./Documentation/realm-pawradise.json)
 
 ### Principes de conception
 
