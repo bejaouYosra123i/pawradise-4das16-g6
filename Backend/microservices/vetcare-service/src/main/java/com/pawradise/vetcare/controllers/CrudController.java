@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
 import com.pawradise.vetcare.entities.Identified;
 import com.pawradise.vetcare.services.CrudService;
 import jakarta.validation.Valid;
@@ -22,27 +23,32 @@ abstract class CrudController<T extends Identified> {
         this.service = service;
     }
 
+    @Operation(summary = "List all items")
     @GetMapping
     public List<T> all() {
         return service.findAll();
     }
 
+    @Operation(summary = "Get an item by id")
     @GetMapping("/{id}")
     public T one(@PathVariable("id") Long id) {
         return service.findById(id);
     }
 
+    @Operation(summary = "Create an item")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public T create(@Valid @RequestBody T body) {
         return service.create(body);
     }
 
+    @Operation(summary = "Replace an item")
     @PutMapping("/{id}")
     public T update(@PathVariable("id") Long id, @Valid @RequestBody T body) {
         return service.update(id, body);
     }
 
+    @Operation(summary = "Delete an item")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {

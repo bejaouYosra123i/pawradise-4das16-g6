@@ -1,4 +1,5 @@
 package com.pawradise.vetcare.controllers;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.pawradise.vetcare.services.VeterinaryClinicService;
 
 import com.pawradise.vetcare.entities.*;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/vetcare/clinics")
+@Tag(name = "Clinics", description = "Veterinary clinics")
 public class VeterinaryClinicController extends CrudController<VeterinaryClinic> {
     public VeterinaryClinicController(VeterinaryClinicService service) { super(service); }
 }
