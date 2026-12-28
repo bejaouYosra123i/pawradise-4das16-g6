@@ -26,10 +26,11 @@ public class SecurityConfig {
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/marketplace/v3/api-docs",
-                                "/marketplace/v3/api-docs/**")
+                                "/marketplace/v3/api-docs/**",
+                                "/rescue/v3/api-docs",
+                                "/rescue/v3/api-docs/**")
                         .permitAll()
-                        .pathMatchers(
-                                HttpMethod.GET,
+                        .pathMatchers(HttpMethod.GET,
                                 "/marketplace/api/products",
                                 "/marketplace/api/products/{id}",
                                 "/marketplace/api/categories",

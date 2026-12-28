@@ -87,6 +87,19 @@ class SecurityConfigTest {
                 .expectStatus().isNotFound();
     }
 
+    @Test
+    void allowsSwaggerUiAndAnimalRescueOpenApiWithoutJwt() {
+        webTestClient.get()
+                .uri("/swagger-ui/index.html")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.get()
+                .uri("/rescue/v3/api-docs")
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
     @TestConfiguration
     static class JwtDecoderTestConfiguration {
 
