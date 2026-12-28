@@ -138,6 +138,9 @@ services:
 
   eureka-1:
     image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
     command:
       - "--server.port=8761"
       - "--eureka.client.register-with-eureka=true"
@@ -162,6 +165,9 @@ services:
 
   eureka-2:
     image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
     command:
       - "--server.port=8762"
       - "--eureka.client.register-with-eureka=true"
@@ -186,6 +192,9 @@ services:
 
   lost-and-found-service:
     image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
     depends_on:
       lostfound-postgres:
         condition: service_healthy
@@ -221,6 +230,9 @@ services:
       - pawradise-network
   lost-and-found-service-2:
     image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
     depends_on:
       lost-and-found-service:
         condition: service_started
@@ -259,6 +271,9 @@ services:
 
   adoption-service:
     image: adoption-service:local
+    build:
+      context: .
+      dockerfile: adoption-service/Dockerfile
     depends_on:
       adoption-db:
         condition: service_healthy
@@ -268,6 +283,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8085"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://adoption-db:5432/adoption_db"
@@ -275,6 +292,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "${ADOPTION_DB_PASSWORD}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "adoption-service"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
       SPRING_RABBITMQ_HOST: "rabbitmq"
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
@@ -288,6 +307,9 @@ services:
 
   animal-rescue-service:
     image: animal-rescue-service:local
+    build:
+      context: .
+      dockerfile: animal-rescue-service/Dockerfile
     depends_on:
       animalrescue-postgres:
         condition: service_healthy
@@ -297,6 +319,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8082"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
@@ -304,6 +328,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET: "rescue-secret"
       SPRING_RABBITMQ_HOST: "rabbitmq"
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
@@ -317,6 +345,9 @@ services:
 
   vetcare-service:
     image: vetcare-service:local
+    build:
+      context: .
+      dockerfile: vetcare-service/Dockerfile
     depends_on:
       vetcare-db:
         condition: service_healthy
@@ -346,6 +377,9 @@ services:
 
   marketplace-service:
     image: marketplace-service:local
+    build:
+      context: .
+      dockerfile: marketplace-service/Dockerfile
     depends_on:
       marketplace-db:
         condition: service_healthy
@@ -387,6 +421,9 @@ services:
 
   donation-service:
     image: donation-service:local
+    build:
+      context: ./donation-service
+      dockerfile: Dockerfile
     depends_on:
       donation-mongo:
         condition: service_healthy
@@ -412,7 +449,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KEYCLOAK_ADMIN: "admin"
       KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
@@ -421,6 +458,7 @@ services:
       - "8180:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
+      - ../../realm-pawradise.json:/opt/keycloak/data/import/realm-pawradise.json:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
       interval: 10s
@@ -433,6 +471,9 @@ services:
 
   api-gateway:
     image: api-gateway:local
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     depends_on:
       eureka-1:
         condition: service_healthy
@@ -494,6 +535,9 @@ services:
 
   frontend:
     image: pawradise-frontend:local
+    build:
+      context: ../../Frontend
+      dockerfile: Dockerfile
     depends_on:
       api-gateway:
         condition: service_healthy
@@ -507,28 +551,20 @@ services:
 
 volumes:
   animalrescue-data:
-    external: true
     name: animal-rescue-service_animalrescue_data
   adoption-data:
-    external: true
     name: adoption-service_adoption-data
   vetcare-data:
-    external: true
     name: 80c54ee5802c0516efd4197e0f7283583e11926f02a201313df728a1c6d981a1
   lostfound-data:
-    external: true
     name: lost-and-found-service_postgres_data
   marketplace-data:
-    external: true
     name: 495073bafafcf7c9612db80c2a162b2263bfc2cd0d2c6760143e3de3532304a6
   donation-mongo-config:
-    external: true
     name: 38cc9d880d2a32ac24f4533392dfc6b2db85f87d818ed9b419bfa9c536f64d28
   donation-mongo-data:
-    external: true
     name: d39060fca23083da95999b658c933104c770c245ec403b1fef4aed9a13fbb0f2
   rabbitmq-data:
-    external: true
     name: 8d9ded47ddaa348565a105819d1d6c807f22f8837bfaf684885c262103e48bf6
   keycloak-data:
   eureka-1-logs:
@@ -548,5 +584,5 @@ volumes:
 
 networks:
   pawradise-network:
-    external: true
+    name: pawradise-network
 
