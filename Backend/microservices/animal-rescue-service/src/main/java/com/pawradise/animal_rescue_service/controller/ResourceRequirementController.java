@@ -5,6 +5,8 @@ import com.pawradise.animal_rescue_service.dto.ResourceRequirementResponseDTO;
 import com.pawradise.animal_rescue_service.enums.ResourceStatus;
 import com.pawradise.animal_rescue_service.service.ResourceRequirementService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,17 +17,23 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/rescue/resources")
 @RequiredArgsConstructor
+@Tag(name = "Rescue resources", description = "Besoins en ressources pour les missions")
 public class ResourceRequirementController {
 
     private final ResourceRequirementService service;
 
     @PostMapping
+    @ApiResponse(responseCode = "201", description = "Besoin en ressource créé")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "404", description = "Mission introuvable")
+    @ApiResponse(responseCode = "409", description = "Conflit métier")
     public ResponseEntity<ResourceRequirementResponseDTO> create(
             @Valid @RequestBody ResourceRequirementCreateDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(dto));
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "Besoins en ressources trouvés")
     public List<ResourceRequirementResponseDTO> list(
             @RequestParam(required = false) ResourceStatus status,
             @RequestParam(required = false) Long missionId) {
@@ -33,11 +41,17 @@ public class ResourceRequirementController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "Besoin en ressource trouvé")
+    @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
     public ResourceRequirementResponseDTO get(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @PutMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "Besoin en ressource mis à jour")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
+    @ApiResponse(responseCode = "409", description = "Conflit métier")
     public ResourceRequirementResponseDTO update(
             @PathVariable Long id, @Valid @RequestBody ResourceRequirementCreateDTO dto) {
         return service.update(id, dto);
@@ -45,6 +59,8 @@ public class ResourceRequirementController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "204", description = "Besoin en ressource supprimé")
+    @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

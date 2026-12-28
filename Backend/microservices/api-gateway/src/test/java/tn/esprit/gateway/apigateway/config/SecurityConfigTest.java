@@ -29,6 +29,78 @@ class SecurityConfigTest {
     }
 
     @Test
+    void allowsPublicMarketplaceCatalogAndSwaggerRoutesWithoutJwt() {
+        for (String uri : new String[]{
+                "/marketplace/api/products",
+                "/marketplace/api/products/1",
+                "/marketplace/api/categories",
+                "/marketplace/api/categories/1",
+                "/marketplace/v3/api-docs",
+                "/v3/api-docs/swagger-config"
+        }) {
+            webTestClient.get()
+                    .uri(uri)
+                    .exchange()
+                    .expectStatus().isNotFound();
+        }
+    }
+
+    @Test
+    void requiresAuthenticationForPrivateAndMutatingMarketplaceRoutes() {
+        for (String uri : new String[]{
+                "/marketplace/api/products/recommendations/42",
+                "/marketplace/api/cart/test-user",
+                "/marketplace/api/orders/user/test-user",
+                "/marketplace/api/sellers",
+                "/marketplace/api/sellers/me",
+                "/marketplace/api/coupons",
+                "/marketplace/api/deliveries/orders/1"
+        }) {
+            webTestClient.get()
+                    .uri(uri)
+                    .exchange()
+                    .expectStatus().isUnauthorized();
+        }
+
+        webTestClient.post()
+                .uri("/marketplace/api/products")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.post()
+                .uri("/marketplace/api/categories")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.delete()
+                .uri("/marketplace/api/products/1")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void acceptsRequestsWithAuthenticatedJwt() {
+        webTestClient.get()
+                .uri("/not-routed")
+                .headers(headers -> headers.setBearerAuth("mock-token"))
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    void allowsSwaggerUiAndAnimalRescueOpenApiWithoutJwt() {
+        webTestClient.get()
+                .uri("/swagger-ui/index.html")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.get()
+                .uri("/rescue/v3/api-docs")
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
     void permitsGetUploadsWithoutTokenButStillRequiresAuthenticationForOtherMethods() {
         webTestClient.get()
                 .uri("/lost-found/api/uploads/0123456789abcdef0123456789abcdef.jpg")
@@ -42,10 +114,9 @@ class SecurityConfigTest {
     }
 
     @Test
-    void acceptsRequestsWithAuthenticatedJwt() {
+    void allowsLostFoundOpenApiWithoutJwt() {
         webTestClient.get()
-                .uri("/not-routed")
-                .headers(headers -> headers.setBearerAuth("mock-token"))
+                .uri("/lost-found/v3/api-docs")
                 .exchange()
                 .expectStatus().isNotFound();
     }

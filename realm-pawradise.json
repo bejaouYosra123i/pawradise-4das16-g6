@@ -7,6 +7,8 @@
   "roles": {
     "realm": [
       { "name": "USER", "description": "Utilisateur standard" },
+      { "name": "BUYER", "description": "Acheteur Marketplace" },
+      { "name": "SELLER", "description": "Vendeur Marketplace" },
       { "name": "ADMIN", "description": "Administrateur" },
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
       { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },

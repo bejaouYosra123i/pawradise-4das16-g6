@@ -538,3 +538,20 @@
 
   .adoption-page .adoption-card { padding: 20px; }
 }
+
+.nav-auth {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--heading);
+  padding: 8px 13px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.nav-auth:hover {
+  background: #fff2e8;
+  border-color: var(--orange);
+  color: var(--orange-dark);
+}

@@ -19,6 +19,26 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health").permitAll()
                         .pathMatchers(HttpMethod.GET, "/lost-found/api/uploads/**").permitAll()
+                        .pathMatchers(
+                                HttpMethod.GET,
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/webjars/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/marketplace/v3/api-docs",
+                                "/marketplace/v3/api-docs/**",
+                                "/rescue/v3/api-docs",
+                                "/rescue/v3/api-docs/**",
+                                "/lost-found/v3/api-docs",
+                                "/lost-found/v3/api-docs/**")
+                        .permitAll()
+                        .pathMatchers(HttpMethod.GET,
+                                "/marketplace/api/products",
+                                "/marketplace/api/products/{id}",
+                                "/marketplace/api/categories",
+                                "/marketplace/api/categories/{id}")
+                        .permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .build();

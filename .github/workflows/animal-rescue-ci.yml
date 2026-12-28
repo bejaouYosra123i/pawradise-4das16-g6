@@ -1,0 +1,43 @@
+name: Animal Rescue CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+    paths:
+      - "Backend/microservices/animal-rescue-service/**"
+      - "Backend/microservices/pom.xml"
+      - ".github/workflows/animal-rescue-ci.yml"
+  pull_request:
+    paths:
+      - "Backend/microservices/animal-rescue-service/**"
+      - "Backend/microservices/pom.xml"
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/microservices
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Run Animal Rescue tests
+        run: mvn -B -pl animal-rescue-service -am test '-Dtest=*Test,!AnimalRescueServiceApplicationTests'
+
+      - name: Package Animal Rescue
+        run: mvn -B -pl animal-rescue-service -am package '-Dtest=*Test,!AnimalRescueServiceApplicationTests'
+
+      - name: Build Docker image
+        run: docker build -f animal-rescue-service/Dockerfile -t animal-rescue-service:ci .

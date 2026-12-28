@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Pawradise
+    orgId: 1
+    folder: Pawradise
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
