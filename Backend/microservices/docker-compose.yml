@@ -302,6 +302,9 @@ services:
 
   marketplace-service:
     image: marketplace-service:local
+    build:
+      context: .
+      dockerfile: marketplace-service/Dockerfile
     depends_on:
       marketplace-db:
         condition: service_healthy
@@ -343,6 +346,9 @@ services:
 
   donation-service:
     image: donation-service:local
+    build:
+      context: ./donation-service
+      dockerfile: Dockerfile
     depends_on:
       donation-mongo:
         condition: service_healthy
@@ -357,8 +363,9 @@ services:
     environment:
       PORT: "8086"
       MONGO_URI: "${MONGO_URI}"
-      EUREKA_URL: "http://eureka-1:8761/eureka/"
+      EUREKA_URL: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       HOST_IP: "donation-service"
+      EUREKA_INSTANCE_ID: "donation-service:donation-service:8086"
       RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
       GATEWAY_URL: "http://api-gateway:8888"
       KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
@@ -368,6 +375,93 @@ services:
       - donation-service-tmp:/app/tmp
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8086/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  marketplace-service-2:
+    profiles: ["lb"]
+    image: marketplace-service:local
+    build:
+      context: .
+      dockerfile: marketplace-service/Dockerfile
+    depends_on:
+      marketplace-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8094"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://marketplace-db:5432/marketplace_db"
+      SPRING_DATASOURCE_USERNAME: "marketplace"
+      SPRING_DATASOURCE_PASSWORD: "${MARKETPLACE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "marketplace-service-2"
+      EUREKA_INSTANCE_INSTANCE_ID: "marketplace:marketplace-service-2:8094"
+      EUREKA_INSTANCE_METADATA_MAP_WEIGHT: "1"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ADMIN_URL: "http://keycloak:8080"
+      KEYCLOAK_ADMIN_CLIENT_SECRET: "${KEYCLOAK_ADMIN_CLIENT_SECRET:-}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - marketplace-service-2-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8094/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  donation-service-2:
+    profiles: ["lb"]
+    image: donation-service:local
+    build:
+      context: ./donation-service
+      dockerfile: Dockerfile
+    depends_on:
+      donation-mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      PORT: "8096"
+      MONGO_URI: "${MONGO_URI}"
+      EUREKA_URL: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      HOST_IP: "donation-service-2"
+      EUREKA_INSTANCE_ID: "donation-service:donation-service-2:8096"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      GATEWAY_URL: "http://api-gateway:8888"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      TMPDIR: /app/tmp
+    volumes:
+      - donation-service-2-tmp:/app/tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8096/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -430,6 +524,9 @@ services:
 
   frontend:
     image: pawradise-frontend:local
+    build:
+      context: ../../Frontend
+      dockerfile: Dockerfile
     depends_on:
       api-gateway:
         condition: service_healthy
@@ -474,7 +571,9 @@ volumes:
   animal-rescue-service-logs:
   vetcare-service-logs:
   marketplace-service-logs:
+  marketplace-service-2-logs:
   donation-service-tmp:
+  donation-service-2-tmp:
   api-gateway-logs:
   frontend-cache:
 

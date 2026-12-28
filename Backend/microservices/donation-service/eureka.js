@@ -11,7 +11,7 @@ function registerWithEureka(port) {
 
   const buildInstance = () => ({
     app: appName,
-    instanceId: `${appName}:${port}`,
+    instanceId: process.env.EUREKA_INSTANCE_ID || `${appName}:${host}:${port}`,
     hostName: host,
     ipAddr: host,
     port: { '$': Number(port), '@enabled': true },
