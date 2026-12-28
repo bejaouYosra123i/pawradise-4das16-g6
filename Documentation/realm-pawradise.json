@@ -11,7 +11,8 @@
       { "name": "SELLER", "description": "Vendeur Marketplace" },
       { "name": "ADMIN", "description": "Administrateur" },
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
-      { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" }
+      { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },
+      { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" }
     ]
   },
   "clients": [

@@ -75,7 +75,7 @@ Les services communiquent de manière synchrone (via Eureka avec répartition de
 ### Comptes et rôles de test Keycloak (realm `pawradise`)
 
 - **Client public Frontend** : `pawradise-frontend` (Standard Flow + PKCE `S256`, `redirectUris`: `http://localhost:5173/*`, `http://localhost:3000/*`).
-- **Rôles realm déclarés** (`Documentation/realm-pawradise.json` et `realm-pawradise.json`) : `USER`, `BUYER`, `SELLER`, `ADMIN`, `ADOPTION_SERVICE`, `RESCUE_SERVICE` *(+ `DONATION_SERVICE` si utilisé)*.
+- **Rôles realm déclarés** (`Documentation/realm-pawradise.json` et `realm-pawradise.json`) : `USER`, `BUYER`, `SELLER`, `ADMIN`, `ADOPTION_SERVICE`, `RESCUE_SERVICE`, `DONATION_SERVICE`.
 - **Compte de démonstration dans l'export** : `testuser` (`USER`). Pour démontrer les parcours Marketplace (`BUYER`, `SELLER`, `ADMIN`), créer/attribuer ces rôles distincts localement dans Keycloak (`http://localhost:8180`) sans jamais attribuer `SELLER` par défaut à tous les acheteurs.
 - **Client confidentiel `marketplace-admin-client`** : `serviceAccountsEnabled: true`, rôles `realm-management` (`view-realm`, `view-users`, `manage-users`), secret fourni uniquement via la variable d'environnement `KEYCLOAK_ADMIN_CLIENT_SECRET` (jamais dans Git — voir [`Frontend/README.md`](./Frontend/README.md)).
 
