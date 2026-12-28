@@ -6,8 +6,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -34,7 +36,7 @@ public class SecurityConfig {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session
@@ -45,6 +47,12 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                             .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
+                        // Use the actual listening port, independent of forwarded headers.
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus")
+                            .access((authentication, context) -> new AuthorizationDecision(
+                                    context.getRequest().getLocalPort() == environment.getProperty(
+                                            "local.management.port", Integer.class, -1)))
+                        .requestMatchers("/actuator/**").denyAll()
                         // Only administrators may delete lost/found reports
                         .requestMatchers(HttpMethod.DELETE, "/api/lost-reports/**", "/api/found-reports/**")
                             .hasRole("ADMIN")

@@ -105,6 +105,15 @@ class LostAndFoundSecurityTest {
     }
 
     @Test
+    void applicationPortRejectsActuatorEvenForAdmins() throws Exception {
+        for (String path : List.of("prometheus", "env", "beans", "metrics", "loggers", "mappings")) {
+            mockMvc.perform(get("/actuator/" + path)
+                            .with(SecurityMockMvcRequestPostProcessors.authentication(auth("a1", "admin", "ADMIN"))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
     void uploadPostStillRequiresAuthentication() throws Exception {
         mockMvc.perform(post("/api/uploads"))
                 .andExpect(status().isUnauthorized());
