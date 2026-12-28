@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.servers.Server;
+import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -27,14 +28,21 @@ public class OpenApiConfig {
             if (openApi.getPaths() == null) {
                 return;
             }
-            openApi.getPaths().values().stream()
-                    .flatMap(path -> path.readOperations().stream())
-                    .forEach(operation -> {
-                        operation.getResponses().addApiResponse(
-                                "401", new ApiResponse().description("Missing or invalid token"));
-                        operation.getResponses().addApiResponse(
-                                "403", new ApiResponse().description("Insufficient role"));
-                    });
+            openApi.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, operation) -> {
+                var responses = operation.getResponses();
+                boolean write = method != PathItem.HttpMethod.GET;
+                if (write && method != PathItem.HttpMethod.DELETE) {
+                    responses.addApiResponse("400", new ApiResponse().description("Invalid request"));
+                }
+                if (path.contains("{")) {
+                    responses.addApiResponse("404", new ApiResponse().description("Resource not found"));
+                }
+                if (write) {
+                    responses.addApiResponse("409", new ApiResponse().description("Conflict with existing data"));
+                }
+                responses.addApiResponse("401", new ApiResponse().description("Missing or invalid token"));
+                responses.addApiResponse("403", new ApiResponse().description("Insufficient role"));
+            }));
         };
     }
 }

@@ -1,4 +1,5 @@
 package com.pawradise.vetcare.controllers;
+import com.pawradise.vetcare.services.SpecialtyService;
 
 import com.pawradise.vetcare.entities.*;
 import com.pawradise.vetcare.exceptions.*;
@@ -13,5 +14,5 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/vetcare/specialties")
 public class SpecialtyController extends CrudController<Specialty> {
-    public SpecialtyController(SpecialtyRepository repo) { super(repo); }
+    public SpecialtyController(SpecialtyService service) { super(service); }
 }

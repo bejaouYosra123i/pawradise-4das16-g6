@@ -14,3 +14,7 @@ scrape_configs:
         action: keep
       - source_labels: [__meta_eureka_app_instance_ip_addr]
         target_label: instance
+  - job_name: vetcare-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['vetcare-service:8083']
