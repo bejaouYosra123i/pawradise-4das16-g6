@@ -2,9 +2,13 @@ package com.pawradise.vetcare.services;
 
 import com.pawradise.vetcare.entities.Appointment;
 import com.pawradise.vetcare.entities.AppointmentStatus;
+import com.pawradise.vetcare.dto.BookAppointmentRequest;
+import com.pawradise.vetcare.entities.Veterinarian;
+import com.pawradise.vetcare.entities.VeterinarianStatus;
 import com.pawradise.vetcare.exceptions.ConflictException;
 import com.pawradise.vetcare.exceptions.ResourceNotFoundException;
 import com.pawradise.vetcare.repositories.AppointmentRepository;
+import com.pawradise.vetcare.repositories.VeterinarianRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +24,28 @@ public class AppointmentManagementService {
     private static final long SLOT_MINUTES = 30;
 
     private final AppointmentRepository repo;
+    private final VeterinarianRepository vets;
+
+    /** Ordinary booking: future date, free slot for the animal, active veterinarian if one is chosen. */
+    @Transactional
+    public Appointment book(BookAppointmentRequest r) {
+        requireFuture(r.dateTime());
+        requireFreeSlot(r.animalId(), null, r.dateTime());
+        Appointment a = new Appointment();
+        a.setAnimalId(r.animalId());
+        a.setOwnerId(r.ownerId());
+        a.setDateTime(r.dateTime());
+        a.setReason(r.reason());
+        if (r.veterinarianId() != null) {
+            Veterinarian v = vets.findById(r.veterinarianId()).orElseThrow(() ->
+                    new ResourceNotFoundException("Veterinarian " + r.veterinarianId() + " not found"));
+            if (v.getStatus() != VeterinarianStatus.ACTIVE) {
+                throw new ConflictException("Veterinarian is not active");
+            }
+            a.setVeterinarian(v);
+        }
+        return repo.save(a);
+    }
 
     @Transactional(readOnly = true)
     public List<Appointment> list(Long animalId, AppointmentStatus status) {
@@ -39,17 +65,8 @@ public class AppointmentManagementService {
     @Transactional
     public Appointment reschedule(Long id, LocalDateTime newDate) {
         Appointment a = getActive(id);
-        if (!newDate.isAfter(LocalDateTime.now())) {
-            throw new ConflictException("New date must be in the future");
-        }
-        boolean clash = repo.findByAnimalId(a.getAnimalId()).stream()
-                .filter(o -> !o.getId().equals(a.getId()))
-                .filter(o -> o.getStatus() != AppointmentStatus.CANCELLED)
-                .anyMatch(o -> Math.abs(Duration.between(o.getDateTime(), newDate).toMinutes()) < SLOT_MINUTES);
-        if (clash) {
-            throw new ConflictException("Animal " + a.getAnimalId()
-                    + " already has an appointment within " + SLOT_MINUTES + " minutes");
-        }
+        requireFuture(newDate);
+        requireFreeSlot(a.getAnimalId(), a.getId(), newDate);
         a.setDateTime(newDate);
         return repo.save(a);
     }
@@ -66,6 +83,23 @@ public class AppointmentManagementService {
         Appointment a = getActive(id);
         a.setStatus(AppointmentStatus.COMPLETED);
         return repo.save(a);
+    }
+
+    private void requireFuture(LocalDateTime date) {
+        if (!date.isAfter(LocalDateTime.now())) {
+            throw new ConflictException("Date must be in the future");
+        }
+    }
+
+    private void requireFreeSlot(Long animalId, Long ignoredId, LocalDateTime date) {
+        boolean clash = repo.findByAnimalId(animalId).stream()
+                .filter(o -> !o.getId().equals(ignoredId))
+                .filter(o -> o.getStatus() != AppointmentStatus.CANCELLED)
+                .anyMatch(o -> Math.abs(Duration.between(o.getDateTime(), date).toMinutes()) < SLOT_MINUTES);
+        if (clash) {
+            throw new ConflictException("Animal " + animalId
+                    + " already has an appointment within " + SLOT_MINUTES + " minutes");
+        }
     }
 
     private Appointment getActive(Long id) {

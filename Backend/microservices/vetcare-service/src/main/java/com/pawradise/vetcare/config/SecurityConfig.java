@@ -46,6 +46,8 @@ public class SecurityConfig {
                                 "/api/vetcare/appointments/*/reschedule",
                                 "/api/vetcare/appointments/*/cancel")
                         .hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/vetcare/appointments")
+                        .hasAnyRole("USER", "ADMIN")
                         // Every other write is reserved to administrators
                         .requestMatchers("/api/vetcare/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

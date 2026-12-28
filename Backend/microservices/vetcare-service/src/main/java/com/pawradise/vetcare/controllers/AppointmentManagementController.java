@@ -1,11 +1,13 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.dto.BookAppointmentRequest;
 import com.pawradise.vetcare.dto.RescheduleRequest;
 import com.pawradise.vetcare.entities.Appointment;
 import com.pawradise.vetcare.entities.AppointmentStatus;
 import com.pawradise.vetcare.services.AppointmentManagementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -15,6 +17,12 @@ import java.util.List;
 public class AppointmentManagementController {
 
     private final AppointmentManagementService service;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Appointment book(@Valid @RequestBody BookAppointmentRequest r) {
+        return service.book(r);
+    }
 
     @GetMapping
     public List<Appointment> list(@RequestParam(required = false) Long animalId,
