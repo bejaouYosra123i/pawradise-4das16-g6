@@ -26,7 +26,9 @@ public class SecurityConfig {
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/marketplace/v3/api-docs",
-                                "/marketplace/v3/api-docs/**")
+                                "/marketplace/v3/api-docs/**",
+                                "/donation/v3/api-docs",
+                                "/donation/v3/api-docs/**")
                         .permitAll()
                         .pathMatchers(
                                 HttpMethod.GET,

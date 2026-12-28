@@ -1,6 +1,7 @@
 const crudRouter = require('../utils/crud');
 const campaignBudgetRouter = require('./campaignBudget');
 const sponsorshipsRouter = require('./sponsorships');
+const receiptsRouter = require('./receipts');
 const FundraisingCampaign = require('../models/FundraisingCampaign');
 const Donor = require('../models/Donor');
 const Donation = require('../models/Donation');
@@ -22,6 +23,7 @@ module.exports = function registerRoutes(app) {
   app.use('/api/donations/sponsorships', crudRouter(Sponsorship, {
     populate: 'donorId', filterFields: ['donorId', 'targetType', 'status', 'animalId', 'shelterId'],
   }));
+  app.use('/api/donations/receipts', receiptsRouter);
   app.use('/api/donations/receipts', crudRouter(DonationReceipt, { populate: 'donationId', filterFields: ['donationId'] }));
   app.use('/api/donations', crudRouter(Donation, {
     populate: 'donorId campaignId', filterFields: ['donorId', 'campaignId', 'paymentStatus', 'frequency'],

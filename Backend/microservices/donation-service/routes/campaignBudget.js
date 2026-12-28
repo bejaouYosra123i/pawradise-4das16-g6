@@ -1,5 +1,7 @@
 const express = require('express');
 const FundraisingCampaign = require('../models/FundraisingCampaign');
+const Donation = require('../models/Donation');
+const DonationReceipt = require('../models/DonationReceipt');
 const { fetchJson } = require('../utils/serviceClient');
 
 const router = express.Router();
@@ -12,9 +14,12 @@ router.get('/:id/report', async (req, res, next) => {
       return res.status(404).json({ message: 'Campagne introuvable' });
     }
 
-    const [ordersResult, missionsResult] = await Promise.allSettled([
-      fetchJson(`/marketplace/api/orders/campaign/${req.params.id}`),
-      fetchJson('/rescue/api/rescue/missions'),
+    const authOptions = { authorization: req.headers.authorization };
+    const [ordersResult, missionsResult, donationsCount, receiptsCount] = await Promise.allSettled([
+      fetchJson(`/marketplace/api/orders/campaign/${req.params.id}`, authOptions),
+      fetchJson('/rescue/api/rescue/missions', authOptions),
+      Donation.countDocuments({ campaignId: campaign._id }),
+      DonationReceipt.countDocuments({ campaignId: String(campaign._id) }),
     ]);
 
     const orders = ordersResult.status === 'fulfilled' && Array.isArray(ordersResult.value)
@@ -45,6 +50,8 @@ router.get('/:id/report', async (req, res, next) => {
         progressPercent: campaign.goalAmount > 0
           ? Math.round((campaign.currentAmount / campaign.goalAmount) * 100)
           : 0,
+        donationsCount: donationsCount.status === 'fulfilled' ? donationsCount.value : 0,
+        receiptsCount: receiptsCount.status === 'fulfilled' ? receiptsCount.value : 0,
       },
       marketplaceOrders: {
         available: ordersResult.status === 'fulfilled',

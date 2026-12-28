@@ -36,6 +36,7 @@ class SecurityConfigTest {
                 "/marketplace/api/categories",
                 "/marketplace/api/categories/1",
                 "/marketplace/v3/api-docs",
+                "/donation/v3/api-docs",
                 "/v3/api-docs/swagger-config"
         }) {
             webTestClient.get()

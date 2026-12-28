@@ -94,6 +94,9 @@ async function startRabbitMQ() {
   const url = process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672';
   try {
     const conn = await amqp.connect(url);
+    conn.on('error', (err) => {
+      console.error('[RabbitMQ] Erreur de connexion :', err.message);
+    });
     const channel = await conn.createChannel();
     await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
 
@@ -133,4 +136,4 @@ async function startRabbitMQ() {
   }
 }
 
-module.exports = { startRabbitMQ };
+module.exports = { startRabbitMQ, handleOrderDelivered, handleAdoptionCompleted };

@@ -1,83 +1,166 @@
-// Description OpenAPI 3 du donation-service, pour le portail Swagger unifié de la Gateway.
-// Reprend exactement les routes de routes/index.js (CRUD générique de utils/crud.js).
+// OpenAPI 3 specification for donation-service (served at /v3/api-docs, aggregated by API Gateway).
+// Covers all CRUD routes from routes/index.js plus custom sponsorship, receipt, and campaign report endpoints.
 
 const resources = [
-    // --- Donations ---
-    { path: '/api/donations/campaigns',    tag: 'Fundraising Campaigns', filters: ['status', 'shelterId'] },
-    { path: '/api/donations/donors',       tag: 'Donors',                filters: ['userId', 'email'] },
-    { path: '/api/donations/sponsorships', tag: 'Sponsorships',          filters: ['donorId', 'targetType', 'status', 'animalId', 'shelterId'] },
-    { path: '/api/donations/receipts',     tag: 'Donation Receipts',     filters: ['donationId'] },
-    { path: '/api/donations',              tag: 'Donations',             filters: ['donorId', 'campaignId', 'paymentStatus', 'frequency'] },
-    // --- Resources ---
-    { path: '/api/resources/categories',    tag: 'Resource Categories',  filters: [] },
-    { path: '/api/resources/inventory',     tag: 'Resource Inventory',   filters: ['resourceId'] },
-    { path: '/api/resources/requests',      tag: 'Resource Requests',    filters: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'] },
-    { path: '/api/resources/allocations',   tag: 'Resource Allocations', filters: ['requestId', 'status'] },
-    { path: '/api/resources/distributions', tag: 'Distributions',        filters: ['allocationId', 'status'] },
-    { path: '/api/resources',               tag: 'Resources',            filters: ['categoryId', 'active'] },
+  // --- Donations ---
+  { path: '/api/donations/campaigns',    tag: 'Fundraising Campaigns', filters: ['status', 'shelterId'] },
+  { path: '/api/donations/donors',       tag: 'Donors',                filters: ['userId', 'email'] },
+  { path: '/api/donations/sponsorships', tag: 'Sponsorships',          filters: ['donorId', 'targetType', 'status', 'animalId', 'shelterId'] },
+  { path: '/api/donations/receipts',     tag: 'Donation Receipts',     filters: ['donationId'] },
+  { path: '/api/donations',              tag: 'Donations',             filters: ['donorId', 'campaignId', 'paymentStatus', 'frequency'] },
+  // --- Resources ---
+  { path: '/api/resources/categories',    tag: 'Resource Categories',  filters: [] },
+  { path: '/api/resources/inventory',     tag: 'Resource Inventory',   filters: ['resourceId'] },
+  { path: '/api/resources/requests',      tag: 'Resource Requests',    filters: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'] },
+  { path: '/api/resources/allocations',   tag: 'Resource Allocations', filters: ['requestId', 'status'] },
+  { path: '/api/resources/distributions', tag: 'Distributions',        filters: ['allocationId', 'status'] },
+  { path: '/api/resources',               tag: 'Resources',            filters: ['categoryId', 'active'] },
 ];
 
+const bearerSecurity = [{ bearerAuth: [] }];
+
 function crudPaths({ path, tag, filters }) {
-    const ok = (d) => ({ description: d });
-    const body = { required: true, content: { 'application/json': { schema: { type: 'object' } } } };
-    const id = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'ObjectId MongoDB' }];
-    const query = filters.map((f) => ({ name: f, in: 'query', required: false, schema: { type: 'string' } }));
-    return {
-        [path]: {
-            get:  { tags: [tag], summary: `Lister (${tag})`, parameters: query, responses: { 200: ok('OK') } },
-            post: { tags: [tag], summary: `Créer (${tag})`, requestBody: body, responses: { 201: ok('Créé'), 400: ok('Données invalides') } },
-        },
-        [`${path}/{id}`]: {
-            get:    { tags: [tag], summary: `Récupérer par id (${tag})`, parameters: id, responses: { 200: ok('OK'), 404: ok('Introuvable') } },
-            put:    { tags: [tag], summary: `Modifier (${tag})`, parameters: id, requestBody: body, responses: { 200: ok('OK'), 404: ok('Introuvable') } },
-            delete: { tags: [tag], summary: `Supprimer (${tag})`, parameters: id, responses: { 204: ok('Supprimé'), 404: ok('Introuvable') } },
-        },
-    };
+  const ok = (d) => ({ description: d });
+  const body = { required: true, content: { 'application/json': { schema: { type: 'object' } } } };
+  const id = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'MongoDB ObjectId' }];
+  const query = filters.map((f) => ({ name: f, in: 'query', required: false, schema: { type: 'string' } }));
+  return {
+    [path]: {
+      get:  { tags: [tag], summary: `List (${tag})`, security: bearerSecurity, parameters: query, responses: { 200: ok('OK'), 401: ok('Missing or invalid JWT') } },
+      post: { tags: [tag], summary: `Create (${tag})`, security: bearerSecurity, requestBody: body, responses: { 201: ok('Created'), 400: ok('Validation error'), 401: ok('Missing or invalid JWT'), 409: ok('Conflict / Duplicate') } },
+    },
+    [`${path}/{id}`]: {
+      get:    { tags: [tag], summary: `Get by id (${tag})`, security: bearerSecurity, parameters: id, responses: { 200: ok('OK'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
+      put:    { tags: [tag], summary: `Update (${tag})`, security: bearerSecurity, parameters: id, requestBody: body, responses: { 200: ok('Updated'), 400: ok('Validation error'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
+      delete: { tags: [tag], summary: `Delete (${tag})`, security: bearerSecurity, parameters: id, responses: { 200: ok('Deleted'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
+    },
+  };
 }
 
 module.exports = function registerDocs(app) {
-    app.get('/v3/api-docs', (req, res) => {
-        res.json({
-            openapi: '3.0.0',
-            info: {
-                title: 'Donation & Resource Management Service',
-                version: '1.0.0',
-                description: 'Microservice partagé (Node.js + Express + MongoDB)',
+  app.get('/v3/api-docs', (req, res) => {
+    const idParam = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'MongoDB ObjectId' }];
+    const amountBody = {
+      required: true,
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            properties: { amount: { type: 'number', minimum: 0.01, example: 100 } },
+            required: ['amount'],
+          },
+        },
+      },
+    };
+
+    res.json({
+      openapi: '3.0.3',
+      info: {
+        title: 'PAWRADISE - Donation & Resource Management Service (Shared)',
+        version: '1.0.0',
+        description: 'Shared polyglot microservice (Node.js + Express 5 + MongoDB + RabbitMQ), registered in Eureka (multi-server) and routed via API Gateway (:8888). Supports fundraising campaigns, donors, donations, sponsorships, receipts, and shared shelter/rescue resource inventory.',
+      },
+      servers: [{ url: 'http://localhost:8888/donation', description: 'API Gateway' }],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description: 'Keycloak access token issued by http://localhost:8180/realms/pawradise',
+          },
+        },
+      },
+      paths: Object.assign(
+        {
+          '/health': {
+            get: { tags: ['Monitoring'], summary: 'Service & MongoDB health check', responses: { 200: { description: 'UP' } } },
+          },
+          '/api/donations/campaigns/{id}/spend': {
+            post: {
+              tags: ['Fundraising Campaigns'],
+              summary: 'Atomically debit remaining budget of an ACTIVE campaign (called by marketplace-service)',
+              security: bearerSecurity,
+              parameters: idParam,
+              requestBody: amountBody,
+              responses: { 200: { description: 'Budget debited' }, 400: { description: 'Invalid amount' }, 401: { description: 'Missing or invalid JWT' }, 404: { description: 'Campaign not found' }, 409: { description: 'Inactive, expired, or insufficient budget' } },
             },
-            // les appels "Try it out" passent par la Gateway
-            servers: [{ url: 'http://localhost:8888/donation' }],
-            paths: Object.assign(
-                { '/health': { get: { tags: ['Monitoring'], summary: 'État du service', responses: { 200: { description: 'UP' } } } } },
-                {
-                    '/api/donations/campaigns/{id}/spend': {
-                        post: {
-                            tags: ['Fundraising Campaigns'],
-                            summary: 'Débiter le budget restant d\'une campagne active',
-                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-                            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'number' } }, required: ['amount'] } } } },
-                            responses: { 200: { description: 'Budget débité' }, 404: { description: 'Campagne introuvable' }, 409: { description: 'Campagne inactive, expirée ou budget insuffisant' } },
-                        },
-                    },
-                    '/api/donations/campaigns/{id}/refund': {
-                        post: {
-                            tags: ['Fundraising Campaigns'],
-                            summary: 'Rembourser le budget dépensé d\'une campagne (compensation)',
-                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-                            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'number' } }, required: ['amount'] } } } },
-                            responses: { 200: { description: 'Budget remboursé' }, 404: { description: 'Campagne introuvable' }, 409: { description: 'Montant invalide' } },
-                        },
-                    },
-                    '/api/donations/campaigns/{id}/report': {
-                        get: {
-                            tags: ['Fundraising Campaigns'],
-                            summary: 'Rapport consolidé (Campagne + Commandes Marketplace + Missions Animal Rescue)',
-                            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-                            responses: { 200: { description: 'Rapport généré' }, 404: { description: 'Campagne introuvable' } },
-                        },
-                    },
-                },
-                ...resources.map(crudPaths)
-            ),
-        });
+          },
+          '/api/donations/campaigns/{id}/refund': {
+            post: {
+              tags: ['Fundraising Campaigns'],
+              summary: 'Refund spent budget of a campaign (compensation)',
+              security: bearerSecurity,
+              parameters: idParam,
+              requestBody: amountBody,
+              responses: { 200: { description: 'Budget refunded' }, 400: { description: 'Invalid amount' }, 401: { description: 'Missing or invalid JWT' }, 404: { description: 'Campaign not found' }, 409: { description: 'Amount exceeds spentAmount' } },
+            },
+          },
+          '/api/donations/campaigns/{id}/report': {
+            get: {
+              tags: ['Fundraising Campaigns'],
+              summary: 'Consolidated report (Campaign + Donations/Receipts + Marketplace Orders + Animal Rescue Missions)',
+              security: bearerSecurity,
+              parameters: idParam,
+              responses: { 200: { description: 'Report generated (partial degradation if a sibling service is unavailable)' }, 401: { description: 'Missing or invalid JWT' }, 404: { description: 'Campaign not found' } },
+            },
+          },
+          '/api/donations/sponsorships/summary': {
+            get: {
+              tags: ['Sponsorships'],
+              summary: 'Aggregated sponsorship statistics (counts by status/target, active committed amount)',
+              security: bearerSecurity,
+              responses: { 200: { description: 'Summary returned' }, 401: { description: 'Missing or invalid JWT' } },
+            },
+          },
+          '/api/donations/sponsorships/{id}/pause': {
+            put: {
+              tags: ['Sponsorships'],
+              summary: 'Pause an ACTIVE sponsorship',
+              security: bearerSecurity,
+              parameters: idParam,
+              responses: { 200: { description: 'Sponsorship paused' }, 404: { description: 'Not found' }, 409: { description: 'Invalid state transition' } },
+            },
+          },
+          '/api/donations/sponsorships/{id}/resume': {
+            put: {
+              tags: ['Sponsorships'],
+              summary: 'Resume a PAUSED sponsorship',
+              security: bearerSecurity,
+              parameters: idParam,
+              responses: { 200: { description: 'Sponsorship resumed' }, 404: { description: 'Not found' }, 409: { description: 'Invalid state transition' } },
+            },
+          },
+          '/api/donations/sponsorships/{id}/end': {
+            put: {
+              tags: ['Sponsorships'],
+              summary: 'End an ACTIVE or PAUSED sponsorship',
+              security: bearerSecurity,
+              parameters: idParam,
+              responses: { 200: { description: 'Sponsorship ended' }, 404: { description: 'Not found' }, 409: { description: 'Invalid state transition' } },
+            },
+          },
+          '/api/donations/receipts/generate/{donationId}': {
+            post: {
+              tags: ['Donation Receipts'],
+              summary: 'Idempotently generate a receipt for a COMPLETED donation',
+              security: bearerSecurity,
+              parameters: [{ name: 'donationId', in: 'path', required: true, schema: { type: 'string' }, description: 'Donation ObjectId' }],
+              responses: { 200: { description: 'Existing receipt returned' }, 201: { description: 'Receipt created' }, 404: { description: 'Donation not found' }, 409: { description: 'Donation payment is not COMPLETED' } },
+            },
+          },
+          '/api/donations/receipts/number/{receiptNumber}': {
+            get: {
+              tags: ['Donation Receipts'],
+              summary: 'Find a receipt by its unique receiptNumber',
+              security: bearerSecurity,
+              parameters: [{ name: 'receiptNumber', in: 'path', required: true, schema: { type: 'string' }, example: 'REC-DON-ABC123-4567' }],
+              responses: { 200: { description: 'Receipt found' }, 404: { description: 'Receipt not found' } },
+            },
+          },
+        },
+        ...resources.map(crudPaths),
+      ),
     });
+  });
 };

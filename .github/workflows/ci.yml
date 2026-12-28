@@ -37,6 +37,24 @@ jobs:
       - name: Compile and run Marketplace unit tests
         run: mvn -B -f Backend/microservices/marketplace-service/pom.xml test -Dtest=MarketplaceSecurityTest,GlobalExceptionHandlerTest
 
+  donation-service:
+    name: Donation Service (Shared Node.js Unit Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/microservices/donation-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Backend/microservices/donation-service/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+
   frontend:
     name: Frontend (Lint, Build & Marketplace Tests)
     runs-on: ubuntu-latest
