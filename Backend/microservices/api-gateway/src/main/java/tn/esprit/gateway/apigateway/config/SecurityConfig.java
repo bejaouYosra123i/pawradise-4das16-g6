@@ -31,7 +31,9 @@ public class SecurityConfig {
                                 "/rescue/v3/api-docs",
                                 "/rescue/v3/api-docs/**",
                                 "/lost-found/v3/api-docs",
-                                "/lost-found/v3/api-docs/**")
+                                "/lost-found/v3/api-docs/**",
+                                "/vetcare/v3/api-docs",
+                                "/vetcare/v3/api-docs/**")
                         .permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/marketplace/api/products",

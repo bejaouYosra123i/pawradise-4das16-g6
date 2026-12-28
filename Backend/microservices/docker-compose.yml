@@ -326,6 +326,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8083"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://vetcare-db:5432/vetcare_db"
@@ -337,6 +339,8 @@ services:
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
       SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - vetcare-service-logs:/app/logs
