@@ -31,10 +31,17 @@ public class ConsultationService {
     @Transactional
     public Appointment assignVeterinarian(Long appointmentId, Long vetId) {
         Appointment a = appointment(appointmentId);
+        if (a.getStatus() == AppointmentStatus.CANCELLED || a.getStatus() == AppointmentStatus.COMPLETED) {
+            throw new ConflictException("Appointment " + appointmentId + " is already " + a.getStatus());
+        }
         Veterinarian v = vets.findById(vetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Veterinarian " + vetId + " not found"));
         if (v.getStatus() != VeterinarianStatus.ACTIVE) {
             throw new ConflictException("Veterinarian is not active");
+        }
+        if (Slots.clashes(appointments.findByVeterinarianId(vetId), appointmentId, a.getDateTime())) {
+            throw new ConflictException("Veterinarian " + vetId
+                    + " already has an appointment within " + Slots.MINUTES + " minutes");
         }
         a.setVeterinarian(v);
         return appointments.save(a);

@@ -12,7 +12,6 @@ import com.pawradise.vetcare.repositories.VeterinarianRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -20,8 +19,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AppointmentManagementService {
-
-    private static final long SLOT_MINUTES = 30;
 
     private final AppointmentRepository repo;
     private final VeterinarianRepository vets;
@@ -42,6 +39,7 @@ public class AppointmentManagementService {
             if (v.getStatus() != VeterinarianStatus.ACTIVE) {
                 throw new ConflictException("Veterinarian is not active");
             }
+            requireFreeVeterinarian(v.getId(), null, r.dateTime());
             a.setVeterinarian(v);
         }
         return repo.save(a);
@@ -67,6 +65,9 @@ public class AppointmentManagementService {
         Appointment a = getActive(id);
         requireFuture(newDate);
         requireFreeSlot(a.getAnimalId(), a.getId(), newDate);
+        if (a.getVeterinarian() != null) {
+            requireFreeVeterinarian(a.getVeterinarian().getId(), a.getId(), newDate);
+        }
         a.setDateTime(newDate);
         return repo.save(a);
     }
@@ -92,13 +93,16 @@ public class AppointmentManagementService {
     }
 
     private void requireFreeSlot(Long animalId, Long ignoredId, LocalDateTime date) {
-        boolean clash = repo.findByAnimalId(animalId).stream()
-                .filter(o -> !o.getId().equals(ignoredId))
-                .filter(o -> o.getStatus() != AppointmentStatus.CANCELLED)
-                .anyMatch(o -> Math.abs(Duration.between(o.getDateTime(), date).toMinutes()) < SLOT_MINUTES);
-        if (clash) {
+        if (Slots.clashes(repo.findByAnimalId(animalId), ignoredId, date)) {
             throw new ConflictException("Animal " + animalId
-                    + " already has an appointment within " + SLOT_MINUTES + " minutes");
+                    + " already has an appointment within " + Slots.MINUTES + " minutes");
+        }
+    }
+
+    private void requireFreeVeterinarian(Long vetId, Long ignoredId, LocalDateTime date) {
+        if (Slots.clashes(repo.findByVeterinarianId(vetId), ignoredId, date)) {
+            throw new ConflictException("Veterinarian " + vetId
+                    + " already has an appointment within " + Slots.MINUTES + " minutes");
         }
     }
 

@@ -34,11 +34,15 @@ public class OpenApiConfig {
                 if (write && method != PathItem.HttpMethod.DELETE) {
                     responses.addApiResponse("400", new ApiResponse().description("Invalid request"));
                 }
-                if (path.contains("{")) {
+                if (path.contains("{") || method == PathItem.HttpMethod.POST) {
                     responses.addApiResponse("404", new ApiResponse().description("Resource not found"));
                 }
                 if (write) {
                     responses.addApiResponse("409", new ApiResponse().description("Conflict with existing data"));
+                }
+                if (path.contains("from-rescue") || path.contains("adoption-clearance")
+                        || path.contains("treatment-estimates")) {
+                    responses.addApiResponse("503", new ApiResponse().description("A called service is unavailable"));
                 }
                 responses.addApiResponse("401", new ApiResponse().description("Missing or invalid token"));
                 responses.addApiResponse("403", new ApiResponse().description("Insufficient role"));
