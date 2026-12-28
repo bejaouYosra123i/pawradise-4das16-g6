@@ -6,18 +6,21 @@ import com.pawradise.vetcare.dto.RescueRequestDto;
 import com.pawradise.vetcare.entities.Appointment;
 import com.pawradise.vetcare.entities.AppointmentStatus;
 import com.pawradise.vetcare.entities.MedicalRecord;
+import com.pawradise.vetcare.event.RescueMissionCompletedEvent;
 import com.pawradise.vetcare.exceptions.ConflictException;
 import com.pawradise.vetcare.exceptions.ResourceNotFoundException;
 import com.pawradise.vetcare.repositories.AppointmentRepository;
 import com.pawradise.vetcare.repositories.MedicalRecordRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PostRescueCareService {
@@ -50,24 +53,42 @@ public class PostRescueCareService {
             throw new ConflictException("Rescue request " + req.id() + " is not linked to an animal");
         }
 
-        boolean needsVet = "REFERRED_TO_VET".equals(mission.outcome());
+        return createCheckUp(missionId, req.animalId(), mission.outcome(), mission.animalCondition());
+    }
+
+    /** Same care, triggered by the event. A redelivered event creates nothing. */
+    @Transactional
+    public void onMissionCompleted(RescueMissionCompletedEvent e) {
+        if (e.missionId() == null || e.animalId() == null || "ANIMAL_NOT_FOUND".equals(e.outcome())) {
+            log.warn("RescueMissionCompleted ignored: no animal to treat ({})", e);
+            return;
+        }
+        if (appointmentRepo.existsByRescueMissionIdAndStatusNot(e.missionId(), AppointmentStatus.CANCELLED)) {
+            log.info("Care already scheduled for mission {}", e.missionId());
+            return;
+        }
+        createCheckUp(e.missionId(), e.animalId(), e.outcome(), e.animalCondition());
+        log.info("Check-up scheduled for animal {} after mission {}", e.animalId(), e.missionId());
+    }
+
+    private Appointment createCheckUp(Long missionId, Long animalId, String outcome, String condition) {
+        boolean needsVet = "REFERRED_TO_VET".equals(outcome);
         LocalDateTime when = needsVet
                 ? LocalDateTime.now().plusHours(2)
                 : LocalDateTime.now().plusDays(2).withHour(9).withMinute(0).withSecond(0).withNano(0);
 
-        if (!recordRepo.existsByAnimalId(req.animalId())) {
+        if (!recordRepo.existsByAnimalId(animalId)) {
             MedicalRecord m = new MedicalRecord();
-            m.setAnimalId(req.animalId());
+            m.setAnimalId(animalId);
             recordRepo.save(m);
         }
 
         Appointment a = new Appointment();
-        a.setAnimalId(req.animalId());
+        a.setAnimalId(animalId);
         a.setRescueMissionId(missionId);
         a.setDateTime(when);
         a.setStatus(needsVet ? AppointmentStatus.CONFIRMED : AppointmentStatus.SCHEDULED);
-        a.setReason("Post-rescue check-up"
-                + (mission.animalCondition() == null ? "" : ": " + mission.animalCondition()));
+        a.setReason("Post-rescue check-up" + (condition == null ? "" : ": " + condition));
         return appointmentRepo.save(a);
     }
 
