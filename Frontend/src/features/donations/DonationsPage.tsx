@@ -9,7 +9,6 @@ import './donations.css';
 
 type Values = Record<string, string>;
 type Tab = 'campaigns' | 'sponsorships' | 'resources' | 'requests';
-type DonorFields = { firstName: string; lastName: string; email: string };
 
 function Form({ title, description, submitLabel, children, run, onClose, onDone, ready = true }: {
   title: string; description?: string; submitLabel: string; children: ReactNode;
