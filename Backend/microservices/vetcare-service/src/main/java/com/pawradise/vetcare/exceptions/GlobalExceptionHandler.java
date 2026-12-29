@@ -1,54 +1,58 @@
 package com.pawradise.vetcare.exceptions;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Errors are returned as RFC 9457 Problem Details (application/problem+json). */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> notFound(ResourceNotFoundException e) {
-        return body(HttpStatus.NOT_FOUND, e.getMessage());
+    public ProblemDetail notFound(ResourceNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail denied(AccessDeniedException e) {
+        return problem(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<Map<String, Object>> conflict(ConflictException e) {
-        return body(HttpStatus.CONFLICT, e.getMessage());
+    public ProblemDetail conflict(ConflictException e) {
+        return problem(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> invalid(MethodArgumentNotValidException e) {
+    public ProblemDetail invalid(MethodArgumentNotValidException e) {
         Map<String, String> fields = new LinkedHashMap<>();
         e.getBindingResult().getFieldErrors()
                 .forEach(f -> fields.put(f.getField(), f.getDefaultMessage()));
-        Map<String, Object> b = new LinkedHashMap<>();
-        b.put("status", 400);
-        b.put("error", "Validation failed");
-        b.put("fields", fields);
-        return ResponseEntity.badRequest().body(b);
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Validation failed");
+        problem.setProperty("fields", fields);
+        return problem;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException e) {
-        return body(HttpStatus.BAD_REQUEST, "Malformed JSON request");
+    public ProblemDetail unreadable(HttpMessageNotReadableException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Malformed JSON request");
     }
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> status(ResponseStatusException e) {
-        return body(HttpStatus.valueOf(e.getStatusCode().value()), e.getReason());
+    public ProblemDetail status(ResponseStatusException e) {
+        return problem(e.getStatusCode(), e.getReason());
     }
 
-    private ResponseEntity<Map<String, Object>> body(HttpStatus s, String msg) {
-        Map<String, Object> b = new LinkedHashMap<>();
-        b.put("status", s.value());
-        b.put("error", msg);
-        return ResponseEntity.status(s).body(b);
+    private ProblemDetail problem(HttpStatusCode status, String detail) {
+        return ProblemDetail.forStatusAndDetail(status, detail);
     }
 }

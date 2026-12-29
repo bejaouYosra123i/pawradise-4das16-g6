@@ -1,14 +1,13 @@
+const requestContext = require('./requestContext');
+
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://localhost:8888';
 
 async function fetchJson(path, options = {}) {
-  const headers = { Accept: 'application/json' };
-  if (options.authorization) {
-    headers.Authorization = options.authorization;
-  }
-
+  // La Gateway exige un jeton : on transmet celui passé explicitement ou celui du contexte courant
+  const authorization = options.authorization || requestContext.getStore()?.authorization;
   const res = await fetch(`${GATEWAY_URL}${path}`, {
     signal: AbortSignal.timeout(options.timeoutMs || 4000),
-    headers,
+    headers: { Accept: 'application/json', ...(authorization && { Authorization: authorization }) },
   });
 
   if (!res.ok) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Popover } from '../../components/Overlay';
+import { isAdmin } from '../../auth/keycloak';
 import { en } from '../../i18n/en';
 
 export default function ReportActionsMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
@@ -19,7 +20,7 @@ export default function ReportActionsMenu({ onEdit, onDelete }: { onEdit: () => 
         if (e.key === 'Tab') { setOpen(false); trigger.current?.focus(); }
       }}>
         <button type="button" role="menuitem" onClick={() => run(onEdit)}>{en.lost.edit}</button>
-        <button type="button" role="menuitem" onClick={() => run(onDelete)}>{en.lost.delete}</button>
+        {isAdmin() && <button type="button" role="menuitem" onClick={() => run(onDelete)}>{en.lost.delete}</button>}
       </div>
     </Popover>}
   </div>;

@@ -10,11 +10,16 @@ import com.pawradise.lostandfoundservice.enums.MatchStatus;
 import com.pawradise.lostandfoundservice.repository.AnimalMatchRepository;
 import com.pawradise.lostandfoundservice.repository.OwnershipClaimRepository;
 import com.pawradise.lostandfoundservice.repository.ReportRepository;
+import com.pawradise.lostandfoundservice.security.KeycloakTokenProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.messaging.handler.annotation.Headers;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Component
 public class AdoptionEventListener {
@@ -35,9 +40,16 @@ public class AdoptionEventListener {
 
     @RabbitListener(queues = "lostfound.adoption-completed")
     @Transactional
-    public void onAdoptionCompleted(AdoptionCompletedEvent event) {
+    public void onAdoptionCompleted(AdoptionCompletedEvent event, @Headers Map<String, Object> headers) {
         log.info("Received adoption.completed: annonceId={}, idAnimal={}, idCandidat={}",
                 event.annonceId(), event.idAnimal(), event.idCandidat());
+        // Log received identity/token headers at DEBUG (Bearer value redacted).
+        // There is no user SecurityContext on a RabbitMQ listener thread: any outbound
+        // Feign call from this consumer automatically uses the client-credentials token
+        // of the "lost-and-found-service" service account (see FeignTokenPropagationConfig).
+        if (log.isDebugEnabled()) {
+            log.debug("Received adoption.completed headers: {}", redactHeaders(headers));
+        }
 
         Report report = reports.findByAdoptionListingId(event.annonceId()).orElse(null);
         if (report == null) {
@@ -73,5 +85,21 @@ public class AdoptionEventListener {
         }
 
         log.info("Report {} closed: adopted via listing {}", report.getId(), event.annonceId());
+    }
+
+    private static Map<String, Object> redactHeaders(Map<String, Object> headers) {
+        Map<String, Object> safe = new LinkedHashMap<>();
+        if (headers == null) {
+            return safe;
+        }
+        headers.forEach((key, value) -> {
+            if (KeycloakTokenProvider.AUTHORIZATION_HEADER.equalsIgnoreCase(key) && value != null
+                    && value.toString().startsWith("Bearer ")) {
+                safe.put(key, "Bearer ***");
+            } else {
+                safe.put(key, value);
+            }
+        });
+        return safe;
     }
 }

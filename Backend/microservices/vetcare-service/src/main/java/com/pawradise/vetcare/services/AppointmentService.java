@@ -70,6 +70,7 @@ public class AppointmentService {
         Appointment a = new Appointment();
         a.setAnimalId(req.animalId());
         a.setOwnerId(r.ownerId());
+        a.setCreatedBy(CurrentUser.id());
         a.setDateTime(when);
         a.setStatus(urgent ? AppointmentStatus.CONFIRMED : AppointmentStatus.SCHEDULED);
         a.setReason((urgent ? "[" + level + "] " : "") + (r.reason() == null ? "" : r.reason()));

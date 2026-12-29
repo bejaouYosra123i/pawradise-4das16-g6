@@ -91,6 +91,10 @@ export function register(): Promise<void> {
   return keycloak().register({ redirectUri: window.location.href });
 }
 
+export function isAdmin(): boolean {
+  return rolesFromParsed(keycloak().tokenParsed).includes('ADMIN');
+}
+
 export function logout(): Promise<void> {
   return keycloak().logout({ redirectUri: window.location.origin });
 }

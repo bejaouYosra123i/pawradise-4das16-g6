@@ -138,6 +138,9 @@ services:
 
   eureka-1:
     image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
     command:
       - "--server.port=8761"
       - "--eureka.client.register-with-eureka=true"
@@ -162,6 +165,9 @@ services:
 
   eureka-2:
     image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
     command:
       - "--server.port=8762"
       - "--eureka.client.register-with-eureka=true"
@@ -186,6 +192,9 @@ services:
 
   lost-and-found-service:
     image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
     depends_on:
       lostfound-postgres:
         condition: service_healthy
@@ -194,6 +203,8 @@ services:
       eureka-1:
         condition: service_healthy
       eureka-2:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     environment:
       SERVER_PORT: "8081"
@@ -206,15 +217,63 @@ services:
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
       SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - lost-and-found-service-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+  lost-and-found-service-2:
+    image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
+    depends_on:
+      lost-and-found-service:
+        condition: service_started
+      lostfound-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8091"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
+      SPRING_DATASOURCE_USERNAME: "lostfound"
+      SPRING_DATASOURCE_PASSWORD: "${LOSTFOUND_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "lost-and-found-service-2"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - lost-and-found-service-2-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
     restart: unless-stopped
     networks:
       - pawradise-network
 
   adoption-service:
     image: adoption-service:local
+    build:
+      context: .
+      dockerfile: adoption-service/Dockerfile
     depends_on:
       adoption-db:
         condition: service_healthy
@@ -224,6 +283,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8085"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://adoption-db:5432/adoption_db"
@@ -231,6 +292,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "${ADOPTION_DB_PASSWORD}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "adoption-service"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
       SPRING_RABBITMQ_HOST: "rabbitmq"
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
@@ -244,6 +307,9 @@ services:
 
   animal-rescue-service:
     image: animal-rescue-service:local
+    build:
+      context: .
+      dockerfile: animal-rescue-service/Dockerfile
     depends_on:
       animalrescue-postgres:
         condition: service_healthy
@@ -253,6 +319,8 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       SERVER_PORT: "8082"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
@@ -260,6 +328,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET: "rescue-secret"
       SPRING_RABBITMQ_HOST: "rabbitmq"
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
@@ -273,6 +345,9 @@ services:
 
   vetcare-service:
     image: vetcare-service:local
+    build:
+      context: .
+      dockerfile: vetcare-service/Dockerfile
     depends_on:
       vetcare-db:
         condition: service_healthy
@@ -282,7 +357,10 @@ services:
         condition: service_healthy
       eureka-2:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
+      TZ: "Africa/Tunis"
       SERVER_PORT: "8083"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://vetcare-db:5432/vetcare_db"
       SPRING_DATASOURCE_USERNAME: "vetcare"
@@ -293,6 +371,8 @@ services:
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
       SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - vetcare-service-logs:/app/logs
@@ -494,6 +574,9 @@ services:
 
   api-gateway:
     image: api-gateway:local
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     depends_on:
       eureka-1:
         condition: service_healthy
@@ -518,6 +601,37 @@ services:
       timeout: 5s
       retries: 12
       start_period: 30s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -551,6 +665,8 @@ volumes:
   eureka-1-logs:
   eureka-2-logs:
   lost-and-found-service-logs:
+  lost-and-found-service-2-logs:
+  lost-and-found-service-uploads:
   adoption-service-logs:
   animal-rescue-service-logs:
   vetcare-service-logs:
@@ -560,8 +676,10 @@ volumes:
   donation-service-2-tmp:
   api-gateway-logs:
   frontend-cache:
+  prometheus-data:
+  grafana-data:
 
 networks:
   pawradise-network:
-    external: true
+    name: pawradise-network
 

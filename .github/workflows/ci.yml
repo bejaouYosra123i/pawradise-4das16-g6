@@ -55,6 +55,22 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+  vetcare-service:
+    name: VetCare Service (Tests & Docker image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run VetCare tests
+        run: mvn -B -f Backend/microservices/pom.xml -pl vetcare-service -am test
+      - name: Build Docker image
+        working-directory: Backend/microservices
+        run: docker build -f vetcare-service/Dockerfile -t vetcare-service:ci .
+
   frontend:
     name: Frontend (Lint, Build & Marketplace Tests)
     runs-on: ubuntu-latest
@@ -77,3 +93,17 @@ jobs:
       - name: Run Marketplace, i18n, and API tests
         # adoption.test.tsx has a pre-existing failure in commit 9920407 outside Marketplace scope.
         run: npx vitest run src/features/marketplace src/i18n src/api src/features/lost-found
+
+  lost-and-found-service:
+    name: Lost & Found Service (Build & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run all Lost & Found tests
+        working-directory: Backend/microservices
+        run: mvn -B -pl lost-and-found-service -am test

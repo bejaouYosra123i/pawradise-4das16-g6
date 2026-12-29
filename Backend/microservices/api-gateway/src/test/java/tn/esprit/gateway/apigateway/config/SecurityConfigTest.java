@@ -88,6 +88,40 @@ class SecurityConfigTest {
                 .expectStatus().isNotFound();
     }
 
+    @Test
+    void allowsSwaggerUiAndAnimalRescueOpenApiWithoutJwt() {
+        webTestClient.get()
+                .uri("/swagger-ui/index.html")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.get()
+                .uri("/rescue/v3/api-docs")
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    void permitsGetUploadsWithoutTokenButStillRequiresAuthenticationForOtherMethods() {
+        webTestClient.get()
+                .uri("/lost-found/api/uploads/0123456789abcdef0123456789abcdef.jpg")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.post()
+                .uri("/lost-found/api/uploads")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void allowsLostFoundOpenApiWithoutJwt() {
+        webTestClient.get()
+                .uri("/lost-found/v3/api-docs")
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
     @TestConfiguration
     static class JwtDecoderTestConfiguration {
 

@@ -1,6 +1,7 @@
 package com.pawradise.lostandfoundservice.event;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public record RescueReferralEvent(
@@ -17,5 +18,11 @@ public record RescueReferralEvent(
         List<String> urgencyReasons,
         Double latitude,
         Double longitude,
-        LocalDate foundDate
+        LocalDate foundDate,
+        Long reportId,
+        String breed,
+        String color,
+        String city,
+        Boolean injured,
+        LocalDateTime requestedAt
 ) {}

@@ -1,5 +1,7 @@
 package com.pawradise.lostandfoundservice.event;
 
+import com.pawradise.lostandfoundservice.config.RabbitConfig;
+import com.pawradise.lostandfoundservice.security.SecurityHeaderMessagePostProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -11,23 +13,27 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class RabbitEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(RabbitEventPublisher.class);
-    private static final String EXCHANGE = "pawradise.events";
 
     private final RabbitTemplate rabbitTemplate;
+    private final SecurityHeaderMessagePostProcessor securityHeaderPostProcessor;
 
-    public RabbitEventPublisher(RabbitTemplate rabbitTemplate) {
+    public RabbitEventPublisher(RabbitTemplate rabbitTemplate,
+                                SecurityHeaderMessagePostProcessor securityHeaderPostProcessor) {
         this.rabbitTemplate = rabbitTemplate;
+        this.securityHeaderPostProcessor = securityHeaderPostProcessor;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onRescueReferral(RescueReferralEvent event) {
-        log.info("Publishing lostfound.animal.injured for report {}", event.foundReportId());
-        rabbitTemplate.convertAndSend(EXCHANGE, "lostfound.animal.injured", event);
+        log.info("Publishing {} for report {}", RabbitConfig.ROUTING_KEY_RESCUE_REFERRAL, event.foundReportId());
+        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, RabbitConfig.ROUTING_KEY_RESCUE_REFERRAL,
+                event, securityHeaderPostProcessor);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onHotzoneAlert(HotzoneAlertEvent event) {
         log.info("Publishing lostfound.lostpet.hotzone for report {}", event.lostReportId());
-        rabbitTemplate.convertAndSend(EXCHANGE, "lostfound.lostpet.hotzone", event);
+        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, RabbitConfig.ROUTING_KEY_HOTZONE,
+                event, securityHeaderPostProcessor);
     }
 }

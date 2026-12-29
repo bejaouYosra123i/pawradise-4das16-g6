@@ -12,7 +12,8 @@
       { "name": "ADMIN", "description": "Administrateur" },
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
       { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },
-      { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" }
+      { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" },
+      { "name": "LOSTFOUND_SERVICE", "description": "Service Lost-and-Found" }
     ]
   },
   "clients": [
@@ -21,6 +22,7 @@
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
       "redirectUris": ["http://localhost:5173/*", "http://localhost:3000/*"],
       "webOrigins": ["http://localhost:5173", "http://localhost:3000"],
       "protocol": "openid-connect"
@@ -40,16 +42,36 @@
       "serviceAccountsEnabled": true,
       "secret": "rescue-secret",
       "protocol": "openid-connect"
+    },
+    {
+      "clientId": "lost-and-found-service",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "secret": "lostfound-secret",
+      "protocol": "openid-connect"
     }
   ],
   "users": [
     {
       "username": "testuser",
+      "firstName": "Test",
+      "lastName": "User",
       "enabled": true,
       "email": "test@test.com",
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "test" }],
       "realmRoles": ["USER"]
+    },
+    {
+      "username": "adminuser",
+      "firstName": "Admin",
+      "lastName": "User",
+      "enabled": true,
+      "email": "admin@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "admin" }],
+      "realmRoles": ["ADMIN", "USER"]
     }
   ]
 }

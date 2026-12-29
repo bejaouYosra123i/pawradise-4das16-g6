@@ -19,6 +19,8 @@ public class RabbitConfig {
 
     public static final String ADOPTION_QUEUE = "vetcare.adoption-completed";
     public static final String KEY_ADOPTION_COMPLETED = "adoption.completed";
+    public static final String MISSION_QUEUE = "vetcare.rescue-mission-completed";
+    public static final String KEY_MISSION_COMPLETED = "rescue.mission.completed";
 
     public static final String VACCINATION_ADDED_QUEUE = "vetcare.vaccination-added";
     public static final String KEY_VACCINATION_ADDED = "vetcare.vaccination.added";
@@ -39,6 +41,16 @@ public class RabbitConfig {
     @Bean
     public Binding adoptionCompletedBinding(Queue adoptionCompletedQueue, TopicExchange eventsExchange) {
         return BindingBuilder.bind(adoptionCompletedQueue).to(eventsExchange).with(KEY_ADOPTION_COMPLETED);
+    }
+
+    @Bean
+    public Queue missionCompletedQueue() {
+        return QueueBuilder.durable(MISSION_QUEUE).build();
+    }
+
+    @Bean
+    public Binding missionCompletedBinding(Queue missionCompletedQueue, TopicExchange eventsExchange) {
+        return BindingBuilder.bind(missionCompletedQueue).to(eventsExchange).with(KEY_MISSION_COMPLETED);
     }
 
     @Bean

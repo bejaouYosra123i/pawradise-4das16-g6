@@ -37,6 +37,17 @@ function crudPaths({ path, tag, filters }) {
   };
 }
 
+function withSecurityResponses(paths) {
+    for (const [path, operations] of Object.entries(paths)) {
+        for (const [method, operation] of Object.entries(operations)) {
+            if (path === '/health') { operation.security = []; continue; }
+            operation.responses[401] = { description: 'Jeton absent ou invalide' };
+            if (method !== 'get') operation.responses[403] = { description: 'Rôle insuffisant' };
+        }
+    }
+    return paths;
+}
+
 module.exports = function registerDocs(app) {
   app.get('/v3/api-docs', (req, res) => {
     const idParam = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'MongoDB ObjectId' }];
@@ -71,7 +82,8 @@ module.exports = function registerDocs(app) {
           },
         },
       },
-      paths: Object.assign(
+      security: bearerSecurity,
+      paths: withSecurityResponses(Object.assign(
         {
           '/health': {
             get: { tags: ['Monitoring'], summary: 'Service & MongoDB health check', responses: { 200: { description: 'UP' } } },
@@ -160,7 +172,7 @@ module.exports = function registerDocs(app) {
           },
         },
         ...resources.map(crudPaths),
-      ),
+      )),
     });
   });
 };

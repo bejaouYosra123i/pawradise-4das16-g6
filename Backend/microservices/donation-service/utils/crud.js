@@ -61,7 +61,7 @@ function crudRouter(Model, { populate = '', filterFields = [] } = {}) {
     try {
       const doc = await Model.findByIdAndDelete(req.params.id);
       if (!doc) return res.status(404).json({ message: `${Model.modelName} introuvable` });
-      res.json({ message: `${Model.modelName} supprimé`, id: doc._id });
+      res.status(204).end();
     } catch (e) { next(e); }
   });
 

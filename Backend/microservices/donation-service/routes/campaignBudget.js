@@ -3,7 +3,6 @@ const FundraisingCampaign = require('../models/FundraisingCampaign');
 const Donation = require('../models/Donation');
 const DonationReceipt = require('../models/DonationReceipt');
 const { fetchJson } = require('../utils/serviceClient');
-const { requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -74,7 +73,7 @@ router.get('/:id/report', async (req, res, next) => {
 });
 
 // Débit atomique du budget d'une campagne active (appelé par marketplace-service)
-router.post('/:id/spend', requireRole('ADMIN', 'DONATION_SERVICE'), async (req, res, next) => {
+router.post('/:id/spend', async (req, res, next) => {
   try {
     const amount = Number(req.body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -123,7 +122,7 @@ router.post('/:id/spend', requireRole('ADMIN', 'DONATION_SERVICE'), async (req, 
 });
 
 // Compensation / remboursement du budget en cas d'échec ou d'annulation de commande
-router.post('/:id/refund', requireRole('ADMIN', 'DONATION_SERVICE'), async (req, res, next) => {
+router.post('/:id/refund', async (req, res, next) => {
   try {
     const amount = Number(req.body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {

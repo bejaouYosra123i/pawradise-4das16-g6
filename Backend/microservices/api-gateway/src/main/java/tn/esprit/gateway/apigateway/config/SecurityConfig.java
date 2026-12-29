@@ -18,6 +18,7 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/lost-found/api/uploads/**").permitAll()
                         .pathMatchers(
                                 HttpMethod.GET,
                                 "/swagger-ui.html",
@@ -27,11 +28,16 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/marketplace/v3/api-docs",
                                 "/marketplace/v3/api-docs/**",
+                                "/rescue/v3/api-docs",
+                                "/rescue/v3/api-docs/**",
+                                "/lost-found/v3/api-docs",
+                                "/lost-found/v3/api-docs/**",
+                                "/vetcare/v3/api-docs",
+                                "/vetcare/v3/api-docs/**",
                                 "/donation/v3/api-docs",
                                 "/donation/v3/api-docs/**")
                         .permitAll()
-                        .pathMatchers(
-                                HttpMethod.GET,
+                        .pathMatchers(HttpMethod.GET,
                                 "/marketplace/api/products",
                                 "/marketplace/api/products/{id}",
                                 "/marketplace/api/categories",

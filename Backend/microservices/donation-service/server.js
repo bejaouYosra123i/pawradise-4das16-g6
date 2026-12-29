@@ -7,11 +7,14 @@ const { startRabbitMQ } = require('./rabbitmq');
 const registerRoutes = require('./routes');
 const registerDocs = require('./docs');
 const errorHandler = require('./middleware/errorHandler');
-const { requireAuth, enforceDeleteAdmin } = require('./middleware/auth');
+const problemDetails = require('./middleware/problemDetails');
+const { keycloakAuth } = require('./middleware/auth');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(problemDetails);
+app.use(keycloakAuth());
 
 app.get('/health', (req, res) => {
   res.json({
@@ -21,7 +24,6 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use('/api', requireAuth, enforceDeleteAdmin);
 registerRoutes(app);
 registerDocs(app);
 app.use(errorHandler);

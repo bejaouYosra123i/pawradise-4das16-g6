@@ -11,7 +11,7 @@ public class Veterinarian implements Identified {
     @NotBlank private String lastName;
     @NotBlank @Column(unique = true) private String licenseNumber;
     private String phone;
-    private String email;
+    @Email private String email;
     private Long userId;
     @Enumerated(EnumType.STRING) private VeterinarianStatus status = VeterinarianStatus.ACTIVE;
     @NotNull @ManyToOne(optional = false) private VeterinaryClinic clinic;

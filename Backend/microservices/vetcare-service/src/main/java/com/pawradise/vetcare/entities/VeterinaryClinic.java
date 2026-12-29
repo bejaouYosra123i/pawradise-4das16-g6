@@ -12,7 +12,7 @@ public class VeterinaryClinic implements Identified {
     private String address;
     private String city;
     private String phone;
-    private String email;
+    @Email private String email;
     private String openingHours;
     private Boolean emergencyService = false;
 }
