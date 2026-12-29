@@ -123,4 +123,94 @@ describe('AnimalRescuePage role access', () => {
     expect(screen.getByRole('heading', { name: 'Rescue requests' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Teams/ })).toBeInTheDocument();
   });
+
+  it('highlights high-risk cases with red alert badges and animal photos interactively', async () => {
+    authMock.authenticated = true;
+    authMock.roles = ['RESCUE_SERVICE'];
+    vi.mocked(animalRescueApi.listRequests).mockResolvedValue([
+      {
+        id: 10,
+        animalId: null,
+        animalType: 'cat',
+        reporterName: 'Karim',
+        reporterPhone: '55332211',
+        description: 'Kitten trapped under vehicle',
+        photoUrl: '/assets/rescue/cat-rescue.jpg',
+        locationAddress: 'Tunis Centre',
+        urgencyLevel: 'CRITICAL',
+        urgencyScore: 100,
+        status: 'PENDING',
+        reportedAt: '2026-12-29T18:00:00',
+        sourceReportId: null,
+        triageNotes: null,
+      },
+      {
+        id: 11,
+        animalId: null,
+        animalType: 'dog',
+        reporterName: 'Salma',
+        reporterPhone: null,
+        description: 'Calm puppy near park',
+        photoUrl: null,
+        locationAddress: 'Lac 2',
+        urgencyLevel: 'LOW',
+        urgencyScore: 10,
+        status: 'PENDING',
+        reportedAt: '2026-12-29T18:05:00',
+        sourceReportId: null,
+        triageNotes: null,
+      },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText(/1 active high-risk or alert signal detected/i)).toBeInTheDocument());
+    expect(screen.getByText('CRITICAL RISK · 100/100')).toBeInTheDocument();
+    expect(screen.getByAltText('cat at Tunis Centre')).toHaveAttribute('src', '/assets/rescue/cat-rescue.jpg');
+    expect(screen.queryByText(/Request #\d+/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Focus High & Critical/i }));
+    expect(screen.getByText('Tunis Centre')).toBeInTheDocument();
+    expect(screen.queryByText('Lac 2')).not.toBeInTheDocument();
+  });
+
+  it('opens separate sub-pages for create/edit and confirms deletion in modal', async () => {
+    authMock.authenticated = true;
+    authMock.roles = ['RESCUE_SERVICE'];
+    vi.mocked(animalRescueApi.listRequests).mockResolvedValue([
+      {
+        id: 25,
+        animalId: null,
+        animalType: 'dog',
+        reporterName: 'Nadia',
+        reporterPhone: '20111222',
+        description: 'Stray dog near school',
+        photoUrl: '/assets/rescue/dog-rescue.jpg',
+        locationAddress: 'Ariana',
+        urgencyLevel: 'HIGH',
+        urgencyScore: 70,
+        status: 'PENDING',
+        reportedAt: '2026-12-29T18:00:00',
+        sourceReportId: null,
+        triageNotes: null,
+      },
+    ]);
+    vi.mocked(animalRescueApi.deleteRequest).mockResolvedValue(undefined);
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText('Ariana')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('heading', { name: /Edit Dog request/i })).toBeInTheDocument();
+    expect(screen.queryByText('Stray dog near school')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Back to Requests/i }));
+    expect(screen.getByRole('heading', { name: 'Rescue requests' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByRole('dialog', { name: /Delete Dog request\?/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await waitFor(() => expect(animalRescueApi.deleteRequest).toHaveBeenCalledWith(25));
+  });
 });
