@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.dto.AppointmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.pawradise.vetcare.dto.BookAppointmentRequest;
@@ -24,39 +25,39 @@ public class AppointmentManagementController {
     @Operation(summary = "Book an appointment (future date, 30-minute slot rule)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Appointment book(@Valid @RequestBody BookAppointmentRequest r) {
-        return service.book(r);
+    public AppointmentResponse book(@Valid @RequestBody BookAppointmentRequest r) {
+        return AppointmentResponse.from(service.book(r));
     }
 
     @Operation(summary = "List appointments, optionally by animal and status")
     @GetMapping
-    public List<Appointment> list(@RequestParam(required = false) Long animalId,
+    public List<AppointmentResponse> list(@RequestParam(required = false) Long animalId,
                                   @RequestParam(required = false) AppointmentStatus status) {
-        return service.list(animalId, status);
+        return service.list(animalId, status).stream().map(AppointmentResponse::from).toList();
     }
 
     @Operation(summary = "Get an appointment by id")
     @GetMapping("/{id}")
-    public Appointment get(@PathVariable Long id) {
-        return service.get(id);
+    public AppointmentResponse get(@PathVariable Long id) {
+        return AppointmentResponse.from(service.get(id));
     }
 
     @Operation(summary = "Move an active appointment to another date")
     @PatchMapping("/{id}/reschedule")
-    public Appointment reschedule(@PathVariable Long id, @Valid @RequestBody RescheduleRequest r) {
-        return service.reschedule(id, r.dateTime());
+    public AppointmentResponse reschedule(@PathVariable Long id, @Valid @RequestBody RescheduleRequest r) {
+        return AppointmentResponse.from(service.reschedule(id, r.dateTime()));
     }
 
     @Operation(summary = "Cancel an active appointment")
     @PatchMapping("/{id}/cancel")
-    public Appointment cancel(@PathVariable Long id) {
-        return service.cancel(id);
+    public AppointmentResponse cancel(@PathVariable Long id) {
+        return AppointmentResponse.from(service.cancel(id));
     }
 
     @Operation(summary = "Mark an active appointment as completed")
     @PatchMapping("/{id}/complete")
-    public Appointment complete(@PathVariable Long id) {
-        return service.complete(id);
+    public AppointmentResponse complete(@PathVariable Long id) {
+        return AppointmentResponse.from(service.complete(id));
     }
 
     @Operation(summary = "Delete an appointment that has no consultation")

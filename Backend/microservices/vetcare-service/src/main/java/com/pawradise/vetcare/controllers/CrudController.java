@@ -15,7 +15,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
-abstract class CrudController<T extends Identified> {
+/** Q is the request DTO, R the response DTO: entities never cross the API. */
+abstract class CrudController<T extends Identified, Q, R> {
 
     private final CrudService<T> service;
 
@@ -23,29 +24,33 @@ abstract class CrudController<T extends Identified> {
         this.service = service;
     }
 
+    abstract T toEntity(Q request);
+
+    abstract R toResponse(T entity);
+
     @Operation(summary = "List all items")
     @GetMapping
-    public List<T> all() {
-        return service.findAll();
+    public List<R> all() {
+        return service.findAll().stream().map(this::toResponse).toList();
     }
 
     @Operation(summary = "Get an item by id")
     @GetMapping("/{id}")
-    public T one(@PathVariable("id") Long id) {
-        return service.findById(id);
+    public R one(@PathVariable("id") Long id) {
+        return toResponse(service.findById(id));
     }
 
     @Operation(summary = "Create an item")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public T create(@Valid @RequestBody T body) {
-        return service.create(body);
+    public R create(@Valid @RequestBody Q body) {
+        return toResponse(service.create(toEntity(body)));
     }
 
     @Operation(summary = "Replace an item")
     @PutMapping("/{id}")
-    public T update(@PathVariable("id") Long id, @Valid @RequestBody T body) {
-        return service.update(id, body);
+    public R update(@PathVariable("id") Long id, @Valid @RequestBody Q body) {
+        return toResponse(service.update(id, toEntity(body)));
     }
 
     @Operation(summary = "Delete an item")

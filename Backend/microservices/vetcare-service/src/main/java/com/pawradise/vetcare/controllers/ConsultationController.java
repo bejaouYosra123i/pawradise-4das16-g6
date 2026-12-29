@@ -1,5 +1,8 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.dto.ConsultationRequest;
+import com.pawradise.vetcare.dto.ConsultationResponse;
+import com.pawradise.vetcare.dto.AppointmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.pawradise.vetcare.dto.ConsultationUpdateRequest;
@@ -23,33 +26,37 @@ public class ConsultationController {
 
     @Operation(summary = "Assign an active, available veterinarian to an appointment")
     @PutMapping("/appointments/{id}/veterinarian/{vetId}")
-    public Appointment assign(@PathVariable("id") Long id, @PathVariable("vetId") Long vetId) {
-        return service.assignVeterinarian(id, vetId);
+    public AppointmentResponse assign(@PathVariable("id") Long id, @PathVariable("vetId") Long vetId) {
+        return AppointmentResponse.from(service.assignVeterinarian(id, vetId));
     }
 
     @Operation(summary = "Save the consultation of an appointment; creates the medical record if needed")
     @PostMapping("/appointments/{id}/consultation")
     @ResponseStatus(HttpStatus.CREATED)
-    public Consultation consult(@PathVariable("id") Long id, @Valid @RequestBody Consultation body) {
-        return service.consult(id, body);
+    public ConsultationResponse consult(@PathVariable("id") Long id, @Valid @RequestBody ConsultationRequest r) {
+        Consultation consultation = new Consultation();
+        consultation.setDiagnosis(r.diagnosis());
+        consultation.setSeverity(r.severity());
+        consultation.setWeightKg(r.weightKg());
+        return ConsultationResponse.from(service.consult(id, consultation));
     }
 
     @Operation(summary = "Consultation history of an animal")
     @GetMapping("/animals/{animalId}/consultations")
-    public List<Consultation> history(@PathVariable("animalId") Long animalId) {
-        return service.history(animalId);
+    public List<ConsultationResponse> history(@PathVariable("animalId") Long animalId) {
+        return service.history(animalId).stream().map(ConsultationResponse::from).toList();
     }
 
     @Operation(summary = "Get a consultation by id")
     @GetMapping("/consultations/{id}")
-    public Consultation get(@PathVariable("id") Long id) {
-        return service.get(id);
+    public ConsultationResponse get(@PathVariable("id") Long id) {
+        return ConsultationResponse.from(service.get(id));
     }
 
     @Operation(summary = "Correct the diagnosis, severity or weight of a consultation")
     @PutMapping("/consultations/{id}")
-    public Consultation update(@PathVariable("id") Long id, @Valid @RequestBody ConsultationUpdateRequest r) {
-        return service.update(id, r);
+    public ConsultationResponse update(@PathVariable("id") Long id, @Valid @RequestBody ConsultationUpdateRequest r) {
+        return ConsultationResponse.from(service.update(id, r));
     }
 
     @Operation(summary = "Delete a consultation")

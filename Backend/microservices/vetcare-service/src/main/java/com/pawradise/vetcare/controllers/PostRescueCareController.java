@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.dto.AppointmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.pawradise.vetcare.entities.Appointment;
@@ -19,7 +20,7 @@ public class PostRescueCareController {
     @Operation(summary = "Schedule the check-up after a completed rescue mission")
     @PostMapping("/from-rescue-mission/{missionId}")
     @ResponseStatus(HttpStatus.CREATED)
-    public Appointment schedule(@PathVariable Long missionId) {
-        return service.scheduleCare(missionId);
+    public AppointmentResponse schedule(@PathVariable Long missionId) {
+        return AppointmentResponse.from(service.scheduleCare(missionId));
     }
 }
