@@ -11,6 +11,7 @@ import com.pawradise.vetcare.repositories.AppointmentRepository;
 import com.pawradise.vetcare.repositories.ConsultationRepository;
 import com.pawradise.vetcare.repositories.VeterinarianRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ public class AppointmentManagementService {
         Appointment a = new Appointment();
         a.setAnimalId(r.animalId());
         a.setOwnerId(r.ownerId());
+        a.setCreatedBy(CurrentUser.id());
         a.setDateTime(r.dateTime());
         a.setReason(r.reason());
         if (r.veterinarianId() != null) {
@@ -64,6 +66,7 @@ public class AppointmentManagementService {
 
     @Transactional
     public Appointment reschedule(Long id, LocalDateTime newDate) {
+        requireOwnerOrAdmin(get(id));
         Appointment a = getActive(id);
         requireFuture(newDate);
         requireFreeSlot(a.getAnimalId(), a.getId(), newDate);
@@ -76,6 +79,7 @@ public class AppointmentManagementService {
 
     @Transactional
     public Appointment cancel(Long id) {
+        requireOwnerOrAdmin(get(id));
         Appointment a = getActive(id);
         a.setStatus(AppointmentStatus.CANCELLED);
         return repo.save(a);
@@ -96,6 +100,14 @@ public class AppointmentManagementService {
             throw new ConflictException("Appointment " + id + " has a consultation: delete the consultation first");
         }
         repo.delete(a);
+    }
+
+    /** A user may only change the appointments they booked; an administrator may change any. */
+    private void requireOwnerOrAdmin(Appointment a) {
+        boolean creator = a.getCreatedBy() != null && a.getCreatedBy().equals(CurrentUser.id());
+        if (!creator && !CurrentUser.isAdmin()) {
+            throw new AccessDeniedException("You can only change appointments that you booked");
+        }
     }
 
     private void requireFuture(LocalDateTime date) {

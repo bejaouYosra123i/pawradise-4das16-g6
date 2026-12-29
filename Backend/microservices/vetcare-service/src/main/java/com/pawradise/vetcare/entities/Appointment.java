@@ -18,4 +18,5 @@ public class Appointment {
     private Long rescueMissionId;              // set when created from the RabbitMQ event
     @ManyToOne
     private Veterinarian veterinarian;
+    private String createdBy;                  // Keycloak user id of the person who booked
 }
