@@ -8,6 +8,7 @@ import com.pawradise.vetcare.entities.VeterinarianStatus;
 import com.pawradise.vetcare.exceptions.ConflictException;
 import com.pawradise.vetcare.exceptions.ResourceNotFoundException;
 import com.pawradise.vetcare.repositories.AppointmentRepository;
+import com.pawradise.vetcare.repositories.ConsultationRepository;
 import com.pawradise.vetcare.repositories.VeterinarianRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class AppointmentManagementService {
 
     private final AppointmentRepository repo;
     private final VeterinarianRepository vets;
+    private final ConsultationRepository consultations;
 
     /** Ordinary booking: future date, free slot for the animal, active veterinarian if one is chosen. */
     @Transactional
@@ -84,6 +86,16 @@ public class AppointmentManagementService {
         Appointment a = getActive(id);
         a.setStatus(AppointmentStatus.COMPLETED);
         return repo.save(a);
+    }
+
+    /** An appointment that has a consultation is part of the medical history: it is kept. */
+    @Transactional
+    public void delete(Long id) {
+        Appointment a = get(id);
+        if (consultations.existsByAppointmentId(id)) {
+            throw new ConflictException("Appointment " + id + " has a consultation: delete the consultation first");
+        }
+        repo.delete(a);
     }
 
     private void requireFuture(LocalDateTime date) {

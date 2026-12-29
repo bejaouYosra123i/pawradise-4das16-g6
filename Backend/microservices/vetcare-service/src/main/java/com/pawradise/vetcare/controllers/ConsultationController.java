@@ -2,6 +2,7 @@ package com.pawradise.vetcare.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.pawradise.vetcare.dto.ConsultationUpdateRequest;
 import com.pawradise.vetcare.entities.Appointment;
 import com.pawradise.vetcare.entities.Consultation;
 import com.pawradise.vetcare.services.ConsultationService;
@@ -37,5 +38,24 @@ public class ConsultationController {
     @GetMapping("/animals/{animalId}/consultations")
     public List<Consultation> history(@PathVariable("animalId") Long animalId) {
         return service.history(animalId);
+    }
+
+    @Operation(summary = "Get a consultation by id")
+    @GetMapping("/consultations/{id}")
+    public Consultation get(@PathVariable("id") Long id) {
+        return service.get(id);
+    }
+
+    @Operation(summary = "Correct the diagnosis, severity or weight of a consultation")
+    @PutMapping("/consultations/{id}")
+    public Consultation update(@PathVariable("id") Long id, @Valid @RequestBody ConsultationUpdateRequest r) {
+        return service.update(id, r);
+    }
+
+    @Operation(summary = "Delete a consultation")
+    @DeleteMapping("/consultations/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable("id") Long id) {
+        service.delete(id);
     }
 }

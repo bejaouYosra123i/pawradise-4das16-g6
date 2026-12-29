@@ -58,4 +58,11 @@ public class AppointmentManagementController {
     public Appointment complete(@PathVariable Long id) {
         return service.complete(id);
     }
+
+    @Operation(summary = "Delete an appointment that has no consultation")
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
 }

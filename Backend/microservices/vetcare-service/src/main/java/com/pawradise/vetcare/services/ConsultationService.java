@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.services;
 
+import com.pawradise.vetcare.dto.ConsultationUpdateRequest;
 import com.pawradise.vetcare.entities.Appointment;
 import com.pawradise.vetcare.entities.AppointmentStatus;
 import com.pawradise.vetcare.entities.Consultation;
@@ -69,6 +70,27 @@ public class ConsultationService {
     @Transactional(readOnly = true)
     public List<Consultation> history(Long animalId) {
         return consultations.findByMedicalRecordAnimalId(animalId);
+    }
+
+    @Transactional(readOnly = true)
+    public Consultation get(Long id) {
+        return consultations.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation " + id + " not found"));
+    }
+
+    /** Corrects the medical findings. The appointment and the medical record never change. */
+    @Transactional
+    public Consultation update(Long id, ConsultationUpdateRequest r) {
+        Consultation c = get(id);
+        c.setDiagnosis(r.diagnosis());
+        c.setSeverity(r.severity());
+        c.setWeightKg(r.weightKg());
+        return consultations.save(c);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        consultations.delete(get(id));
     }
 
     private MedicalRecord openRecord(Long animalId) {
