@@ -64,7 +64,7 @@ router.post('/', async (req, res, next) => {
 
       const animalIdStr = String(req.body.animalId);
       const annonce = Array.isArray(annonces)
-        ? annonces.find((a) => String(a.idAnimal) === animalIdStr || String(a.id) === animalIdStr)
+        ? annonces.find((a) => String(a.idAnimal) === animalIdStr)
         : null;
 
       if (!annonce) {

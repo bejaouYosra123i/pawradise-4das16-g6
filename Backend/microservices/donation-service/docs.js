@@ -1,38 +1,53 @@
 // OpenAPI 3 specification for donation-service (served at /v3/api-docs, aggregated by API Gateway).
 // Covers all CRUD routes from routes/index.js plus custom sponsorship, receipt, and campaign report endpoints.
 
+const toSchema = require('./utils/openapiSchema');
+const FundraisingCampaign = require('./models/FundraisingCampaign');
+const Donor = require('./models/Donor');
+const Sponsorship = require('./models/Sponsorship');
+const DonationReceipt = require('./models/DonationReceipt');
+const Donation = require('./models/Donation');
+const ResourceCategory = require('./models/ResourceCategory');
+const ResourceInventory = require('./models/ResourceInventory');
+const ResourceRequest = require('./models/ResourceRequest');
+const ResourceAllocation = require('./models/ResourceAllocation');
+const Distribution = require('./models/Distribution');
+const Resource = require('./models/Resource');
+
 const resources = [
   // --- Donations ---
-  { path: '/api/donations/campaigns',    tag: 'Fundraising Campaigns', filters: ['status', 'shelterId'] },
-  { path: '/api/donations/donors',       tag: 'Donors',                filters: ['userId', 'email'] },
-  { path: '/api/donations/sponsorships', tag: 'Sponsorships',          filters: ['donorId', 'targetType', 'status', 'animalId', 'shelterId'] },
-  { path: '/api/donations/receipts',     tag: 'Donation Receipts',     filters: ['donationId'] },
-  { path: '/api/donations',              tag: 'Donations',             filters: ['donorId', 'campaignId', 'paymentStatus', 'frequency'] },
+  { path: '/api/donations/campaigns',    tag: 'Fundraising Campaigns', filters: ['status', 'shelterId'], model: FundraisingCampaign },
+  { path: '/api/donations/donors',       tag: 'Donors',                filters: ['userId', 'email'], model: Donor },
+  { path: '/api/donations/sponsorships', tag: 'Sponsorships',          filters: ['donorId', 'targetType', 'status', 'animalId', 'shelterId'], model: Sponsorship },
+  { path: '/api/donations/receipts',     tag: 'Donation Receipts',     filters: ['donationId'], model: DonationReceipt },
+  { path: '/api/donations',              tag: 'Donations',             filters: ['donorId', 'campaignId', 'paymentStatus', 'frequency'], model: Donation, omitOnCreate: ['paymentStatus'] },
   // --- Resources ---
-  { path: '/api/resources/categories',    tag: 'Resource Categories',  filters: [] },
-  { path: '/api/resources/inventory',     tag: 'Resource Inventory',   filters: ['resourceId'] },
-  { path: '/api/resources/requests',      tag: 'Resource Requests',    filters: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'] },
-  { path: '/api/resources/allocations',   tag: 'Resource Allocations', filters: ['requestId', 'status'] },
-  { path: '/api/resources/distributions', tag: 'Distributions',        filters: ['allocationId', 'status'] },
-  { path: '/api/resources',               tag: 'Resources',            filters: ['categoryId', 'active'] },
+  { path: '/api/resources/categories',    tag: 'Resource Categories',  filters: [], model: ResourceCategory },
+  { path: '/api/resources/inventory',     tag: 'Resource Inventory',   filters: ['resourceId'], model: ResourceInventory },
+  { path: '/api/resources/requests',      tag: 'Resource Requests',    filters: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'], model: ResourceRequest, omitOnCreate: ['status', 'decision.decidedBy', 'decision.decidedAt', 'decision.reason'] },
+  { path: '/api/resources/allocations',   tag: 'Resource Allocations', filters: ['requestId', 'status'], model: ResourceAllocation },
+  { path: '/api/resources/distributions', tag: 'Distributions',        filters: ['allocationId', 'status'], model: Distribution },
+  { path: '/api/resources',               tag: 'Resources',            filters: ['categoryId', 'active'], model: Resource },
 ];
 
 const bearerSecurity = [{ bearerAuth: [] }];
 
-function crudPaths({ path, tag, filters }) {
+function crudPaths({ path, tag, filters, model, omitOnCreate = [] }) {
   const ok = (d) => ({ description: d });
-  const body = { required: true, content: { 'application/json': { schema: { type: 'object' } } } };
+  const json = (schema) => ({ 'application/json': { schema } });
+  const createBody = { required: true, content: json(toSchema(model.schema, omitOnCreate)) };
+  const body = { required: true, content: json(toSchema(model.schema)) };
   const id = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'MongoDB ObjectId' }];
   const query = filters.map((f) => ({ name: f, in: 'query', required: false, schema: { type: 'string' } }));
   return {
     [path]: {
       get:  { tags: [tag], summary: `List (${tag})`, security: bearerSecurity, parameters: query, responses: { 200: ok('OK'), 401: ok('Missing or invalid JWT') } },
-      post: { tags: [tag], summary: `Create (${tag})`, security: bearerSecurity, requestBody: body, responses: { 201: ok('Created'), 400: ok('Validation error'), 401: ok('Missing or invalid JWT'), 409: ok('Conflict / Duplicate') } },
+      post: { tags: [tag], summary: `Create (${tag})`, security: bearerSecurity, requestBody: createBody, responses: { 201: ok('Created'), 400: ok('Validation error'), 401: ok('Missing or invalid JWT'), 409: ok('Conflict / Duplicate') } },
     },
     [`${path}/{id}`]: {
       get:    { tags: [tag], summary: `Get by id (${tag})`, security: bearerSecurity, parameters: id, responses: { 200: ok('OK'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
       put:    { tags: [tag], summary: `Update (${tag})`, security: bearerSecurity, parameters: id, requestBody: body, responses: { 200: ok('Updated'), 400: ok('Validation error'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
-      delete: { tags: [tag], summary: `Delete (${tag})`, security: bearerSecurity, parameters: id, responses: { 200: ok('Deleted'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
+      delete: { tags: [tag], summary: `Delete (${tag})`, security: bearerSecurity, parameters: id, responses: { 204: ok('Deleted'), 401: ok('Missing or invalid JWT'), 404: ok('Not found') } },
     },
   };
 }

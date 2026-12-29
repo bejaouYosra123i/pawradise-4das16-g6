@@ -223,11 +223,11 @@ public class OrderController {
                 .toList();
     }
 
-    @Operation(summary = "List orders linked to a donation campaign", description = "Requires role DONATION_SERVICE.")
+    @Operation(summary = "List orders linked to a donation campaign", description = "Requires role DONATION_SERVICE or ADMIN.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Campaign orders returned"),
             @ApiResponse(responseCode = "401", description = "Missing or invalid JWT"),
-            @ApiResponse(responseCode = "403", description = "Role DONATION_SERVICE required")
+            @ApiResponse(responseCode = "403", description = "Role DONATION_SERVICE or ADMIN required")
     })
     @GetMapping("/campaign/{campaignId}")
     public List<OrderResponse> findByCampaign(@PathVariable String campaignId) {

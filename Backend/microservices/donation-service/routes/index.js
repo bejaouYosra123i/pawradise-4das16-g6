@@ -1,4 +1,5 @@
 const crudRouter = require('../utils/crud');
+const { forcePendingRequest, forceOwnDonorProfile, requireOwnDonor } = require('../middleware/privacy');
 const campaignBudgetRouter = require('./campaignBudget');
 const sponsorshipsRouter = require('./sponsorships');
 const receiptsRouter = require('./receipts');
@@ -16,6 +17,9 @@ const ResourceAllocation = require('../models/ResourceAllocation');
 const Distribution = require('../models/Distribution');
 
 module.exports = function registerRoutes(app) {
+  app.post('/api/donations/donors', forceOwnDonorProfile);
+  app.post(['/api/donations', '/api/donations/sponsorships'], requireOwnDonor);
+
   // --- Donations (les routes spécifiques AVANT /api/donations) ---
   app.use('/api/donations/campaigns', campaignBudgetRouter);
   app.use('/api/donations/campaigns', crudRouter(FundraisingCampaign, { filterFields: ['status', 'shelterId'] }));
@@ -34,6 +38,7 @@ module.exports = function registerRoutes(app) {
   // --- Resources (les routes spécifiques AVANT /api/resources) ---
   app.use('/api/resources/categories', crudRouter(ResourceCategory));
   app.use('/api/resources/inventory', crudRouter(ResourceInventory, { populate: 'resourceId', filterFields: ['resourceId'] }));
+  app.use('/api/resources/requests', forcePendingRequest);
   app.use('/api/resources/requests', crudRouter(ResourceRequest, {
     filterFields: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'],
   }));

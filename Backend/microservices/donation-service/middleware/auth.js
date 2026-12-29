@@ -45,6 +45,7 @@ function createAuth({ issuer, keys }) {
       return res.status(403).json({ message: 'Votre rôle ne permet pas cette action' });
     }
 
+    req.user = { sub: payload.sub, email: payload.email, roles };
     requestContext.run({ authorization: header }, next);
   };
 }

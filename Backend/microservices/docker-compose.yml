@@ -127,11 +127,11 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running"]
       interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -228,6 +228,7 @@ services:
     restart: unless-stopped
     networks:
       - pawradise-network
+
   lost-and-found-service-2:
     image: lost-and-found-service:local
     build:
@@ -689,4 +690,3 @@ volumes:
 networks:
   pawradise-network:
     name: pawradise-network
-

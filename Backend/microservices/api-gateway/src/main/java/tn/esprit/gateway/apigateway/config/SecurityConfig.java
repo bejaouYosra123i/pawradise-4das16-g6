@@ -35,7 +35,11 @@ public class SecurityConfig {
                                 "/vetcare/v3/api-docs",
                                 "/vetcare/v3/api-docs/**",
                                 "/donation/v3/api-docs",
-                                "/donation/v3/api-docs/**")
+                                "/donation/v3/api-docs/**",
+                                "/adoption/v3/api-docs",
+                                "/adoption/v3/api-docs/**",
+                                "/adoption/swagger-ui.html",
+                                "/adoption/swagger-ui/**")
                         .permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/marketplace/api/products",
