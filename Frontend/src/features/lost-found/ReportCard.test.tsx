@@ -5,7 +5,9 @@ import type { Report } from '../../api/lostFound';
 import ReportCard from './ReportCard';
 import { Dropdown, TogglePill } from './FilterBar';
 
-afterEach(cleanup);
+const actor = vi.hoisted(() => ({ authenticated: true, userId: 'subject-42', staff: true }));
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ ...actor, hasRole: () => actor.staff }) }));
+afterEach(() => { actor.staff = true; cleanup(); });
 const report: Report = {
   id: 1, reportType: 'FOUND', reporterId: null, animalType: 'Cat', breed: null, color: null,
   size: null, distinctiveMarks: null, description: null, photoUrl: null, city: 'Tunis',
@@ -14,6 +16,17 @@ const report: Report = {
   injured: true, medicalPriority: true,
 };
 describe('Compact report card', () => {
+  it('hides actions on another report and lets an owner edit but never delete', () => {
+    actor.staff = false;
+    const card = (reporterId: string) => <MemoryRouter><ReportCard report={{...report,reporterId}}
+      onOpen={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()}/></MemoryRouter>;
+    const view = render(card('another-user'));
+    expect(screen.queryByRole('button', {name:/more/i})).toBeNull();
+    view.rerender(card(actor.userId));
+    fireEvent.click(screen.getByRole('button', {name:/more/i}));
+    expect(screen.getByRole('menuitem', {name:/edit/i})).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', {name:/delete/i})).toBeNull();
+  });
   it('omits missing fields and shows just one urgency chip', () => {
     const edit = vi.fn(), del = vi.fn();
     render(<MemoryRouter><ReportCard report={report} onOpen={vi.fn()} onEdit={edit} onDelete={del}/></MemoryRouter>);

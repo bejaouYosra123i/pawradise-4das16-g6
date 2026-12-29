@@ -49,7 +49,7 @@ export default function ReportCard({ report: r, onOpen, onEdit, onDelete, onSave
         e.stopPropagation();
         if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onOpen(); }
       }}>{r.petName || en.lost.unnamed}</Link></h2>
-        <ReportActionsMenu onEdit={onEdit} onDelete={onDelete}/>
+        <ReportActionsMenu report={r} onEdit={onEdit} onDelete={onDelete}/>
       </div>
       <div className="card-meta"><span><FilterIcon name="map"/>{r.city || en.lost.unknown}{r.distanceKm !== undefined ? ` · ${r.distanceKm.toFixed(1)} km` : ''}</span>{date && <time>{date}</time>}</div>
       {chips.length > 0 && <div className="card-info-chips">{chips.map((v, i) => <span key={`${v}-${i}`}>{titleCase(v)}</span>)}</div>}

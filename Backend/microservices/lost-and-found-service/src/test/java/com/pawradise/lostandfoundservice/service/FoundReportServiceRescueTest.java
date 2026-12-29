@@ -18,6 +18,19 @@ import static org.mockito.Mockito.when;
 
 class FoundReportServiceRescueTest {
 
+    @org.junit.jupiter.api.BeforeEach
+    void authenticateReporter() {
+        var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("fixture")
+                .header("alg", "RS256").subject("Alice").build();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt, java.util.List.of()));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearAuthentication() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
     @Test
     void requestRescuePublishesEventWithFieldsFromFoundReport() {
         FoundReportRepository repository = mock(FoundReportRepository.class);

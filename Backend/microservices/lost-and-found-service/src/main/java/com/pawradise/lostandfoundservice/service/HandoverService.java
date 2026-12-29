@@ -52,9 +52,9 @@ public class HandoverService {
                 .orElseThrow(() -> new NotFoundException("Report " + reportId + " not found"));
 
         boolean claimed = report.getStatus() == CaseStatus.CLAIMED;
-        boolean matchedWithConfirm = report.getStatus() == CaseStatus.MATCHED
-                && matchRepository.findByLostReport_IdOrFoundReport_Id(reportId, reportId).stream()
-                        .anyMatch(m -> m.getStatus() == MatchStatus.CONFIRMED);
+        AnimalMatch match = matchRepository.findByLostReport_IdOrFoundReport_Id(reportId, reportId).stream()
+                .filter(m -> m.getStatus() == MatchStatus.CONFIRMED).findFirst().orElse(null);
+        boolean matchedWithConfirm = report.getStatus() == CaseStatus.MATCHED && match != null;
         if (!claimed && !matchedWithConfirm) {
             throw new IllegalStateException(
                     "Handover requires CLAIMED status or MATCHED with a CONFIRMED match (current: " + report.getStatus() + ")");
@@ -65,8 +65,8 @@ public class HandoverService {
         List<String> blockers = new ArrayList<>();
         boolean vetMandatory = false;
 
-        boolean referredToRescue = (report instanceof FoundReport fr)
-                && Boolean.TRUE.equals(fr.getRescueReferralSent());
+        FoundReport found = report instanceof FoundReport fr ? fr : match == null ? null : match.getFoundReport();
+        boolean referredToRescue = found != null && Boolean.TRUE.equals(found.getRescueReferralSent());
 
         // --- No animalId handling ---
         if (animalId == null) {
@@ -82,15 +82,21 @@ public class HandoverService {
             try {
                 List<RescueRequestResponseDto> allRequests = rescueClient.getRequests(null);
                 List<RescueRequestResponseDto> requests = allRequests.stream()
-                        .filter(r -> animalId.equals(r.animalId()))
+                        .filter(r -> referredToRescue ? found.getId().equals(r.sourceReportId()) : animalId.equals(r.animalId()))
                         .filter(r -> !"DISCARDED".equalsIgnoreCase(r.status()))
                         .sorted(Comparator.comparing(RescueRequestResponseDto::reportedAt,
                                 Comparator.nullsLast(Comparator.reverseOrder())))
                         .toList();
 
+                if (referredToRescue && requests.isEmpty()) {
+                    blockers.add("Waiting for Animal Rescue to confirm the referral");
+                }
                 if (!requests.isEmpty()) {
                     RescueRequestResponseDto latest = requests.get(0);
 
+                    if (referredToRescue && latest.animalId() != null && !animalId.equals(latest.animalId())) {
+                        blockers.add("Rescue request belongs to a different animal");
+                    }
                     if ("PENDING".equalsIgnoreCase(latest.status())) {
                         blockers.add("Rescue request " + latest.id() + " is PENDING");
                     } else if ("MISSION_CREATED".equalsIgnoreCase(latest.status())) {
@@ -127,7 +133,10 @@ public class HandoverService {
                             }
                         }
                     }
-                    // CLOSED status: nothing to block
+                    if (!Set.of("PENDING", "MISSION_CREATED", "CLOSED").contains(
+                            String.valueOf(latest.status()).toUpperCase(java.util.Locale.ROOT))) {
+                        blockers.add("Animal Rescue has not confirmed a final outcome");
+                    }
                 }
             } catch (ServiceUnavailableException e) {
                 blockers.add("Animal Rescue unavailable — cannot verify, try again later");
@@ -176,6 +185,16 @@ public class HandoverService {
                 report.setClosureNote(String.join("; ", conditions));
             }
             reports.save(report);
+            if (match != null) {
+                Report other = report instanceof FoundReport ? match.getLostReport() : match.getFoundReport();
+                if (!other.isFinished()) {
+                    other.close();
+                    other.setStatus(CaseStatus.RECOVERED);
+                    other.setClosureReason(ClosureReason.RETURNED_TO_OWNER);
+                    other.setClosureNote(report.getClosureNote());
+                    reports.save(other);
+                }
+            }
         }
 
         return new HandoverResult(reportId, decision, conditions, blockers);

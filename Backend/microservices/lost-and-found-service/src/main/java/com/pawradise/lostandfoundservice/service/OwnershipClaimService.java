@@ -45,9 +45,8 @@ public class OwnershipClaimService {
         Report report = reports.findById(reportId)
                 .orElseThrow(() -> new NotFoundException("Report " + reportId + " not found"));
 
-        if (data.getClaimantId() == null || data.getClaimantId().isBlank()) {
-            throw new IllegalArgumentException("claimantId is required");
-        }
+        data.setClaimantId(CaseAccess.subject());
+        if (report.getStatus() == CaseStatus.CLAIMED) throw new IllegalStateException("An owner was already accepted");
         Coordinates.validate(data.getLatitude(), data.getLongitude());
         if (data.getEvidences() == null || data.getEvidences().isEmpty()) {
             throw new IllegalArgumentException("At least one evidence is required (evidences: [{type, fileUrl}])");
@@ -86,19 +85,25 @@ public class OwnershipClaimService {
         if (!reports.existsById(reportId)) {
             throw new NotFoundException("Report " + reportId + " not found");
         }
-        return claims.findByReport_Id(reportId);
+        var rows = claims.findByReport_Id(reportId);
+        if (CaseAccess.staff()) return rows;
+        String subject = CaseAccess.subject();
+        return rows.stream().filter(c -> subject.equals(c.getClaimantId())).toList();
     }
 
     @Transactional(readOnly = true)
     public OwnershipClaim findById(Long id) {
-        return claims.findById(id)
+        OwnershipClaim claim = claims.findById(id)
                 .orElseThrow(() -> new NotFoundException("Claim " + id + " not found"));
+        CaseAccess.owner(claim.getClaimantId());
+        return claim;
     }
 
     /** Only a PENDING claim can be edited (message / position). Evidences have their own endpoints. */
     @Transactional
     public OwnershipClaim update(Long id, OwnershipClaim data) {
         OwnershipClaim existing = findById(id);
+        CaseAccess.active(existing.getReport());
         existing.requirePending();
 
         if (existing.getVerifiedAt() != null) {
@@ -132,6 +137,7 @@ public class OwnershipClaimService {
     @Transactional
     public void delete(Long id) {
         OwnershipClaim claim = findById(id);
+        CaseAccess.active(claim.getReport());
         if (claim.getStatus() == ClaimStatus.ACCEPTED) {
             throw new IllegalStateException("An accepted claim cannot be deleted");
         }
@@ -142,10 +148,9 @@ public class OwnershipClaimService {
     @Transactional
     public OwnershipClaim accept(Long id) {
         OwnershipClaim claim = findById(id);
+        CaseAccess.active(claim.getReport());
         Report report = claim.getReport();
-        if (report.isFinished()) {
-            throw new IllegalStateException("Report " + report.getId() + " is already " + report.getStatus());
-        }
+        if (report.getStatus() == CaseStatus.CLAIMED) throw new IllegalStateException("An owner was already accepted");
         claim.accept();
         report.setStatus(CaseStatus.CLAIMED);
 
@@ -170,6 +175,7 @@ public class OwnershipClaimService {
     @Transactional
     public OwnershipClaim reject(Long id) {
         OwnershipClaim claim = findById(id);
+        CaseAccess.active(claim.getReport());
         claim.reject();
         return claims.save(claim);
     }

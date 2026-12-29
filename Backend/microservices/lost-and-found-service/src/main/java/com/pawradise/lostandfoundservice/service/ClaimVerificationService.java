@@ -58,6 +58,7 @@ public class ClaimVerificationService {
         claim.requirePending();
 
         Report report = claim.getReport();
+        CaseAccess.active(report);
         Long animalId = animalIdentityResolver.resolve(report);
 
         double score = 0.0;
@@ -221,6 +222,8 @@ public class ClaimVerificationService {
 
         if (decision == VerificationDecision.AUTO_ACCEPTED) {
             claimService.accept(claimId);
+        } else if (decision == VerificationDecision.AUTO_REJECTED) {
+            claimService.reject(claimId);
         }
 
         return new ClaimVerificationResult(claimId, report.getId(), score, decision, details);

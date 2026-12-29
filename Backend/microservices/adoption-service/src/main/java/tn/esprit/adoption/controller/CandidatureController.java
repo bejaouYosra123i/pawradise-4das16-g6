@@ -3,6 +3,8 @@ package tn.esprit.adoption.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.adoption.entity.Candidature;
 import tn.esprit.adoption.entity.StatutCandidature;
@@ -17,9 +19,28 @@ public class CandidatureController {
 
     private final CandidatureService service;
 
+    private boolean staff(JwtAuthenticationToken actor) {
+        return actor.getAuthorities().stream().anyMatch(a ->
+                "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_ADOPTION_SERVICE".equals(a.getAuthority()));
+    }
+
+    private String subject(JwtAuthenticationToken actor) {
+        String id = actor.getToken().getSubject();
+        if (id == null || id.isBlank()) throw new AccessDeniedException("Missing applicant identity");
+        return id;
+    }
+
+    private void requireApplicant(Long id, JwtAuthenticationToken actor) {
+        if (!subject(actor).equals(service.findById(id).getIdCandidat())) {
+            throw new AccessDeniedException("Applicant or staff required");
+        }
+    }
+
     @PostMapping("/annonces/{annonceId}/candidatures")
     @ResponseStatus(HttpStatus.CREATED)
-    public Candidature create(@PathVariable Long annonceId, @Valid @RequestBody Candidature data) {
+    public Candidature create(@PathVariable Long annonceId, @Valid @RequestBody Candidature data, JwtAuthenticationToken actor) {
+        // Lost & Found compares the approved applicant to the verified Keycloak subject.
+        if (!staff(actor)) data.setIdCandidat(subject(actor));
         return service.create(annonceId, data);
     }
 
@@ -39,7 +60,11 @@ public class CandidatureController {
     }
 
     @PatchMapping("/candidatures/{id}")
-    public Candidature update(@PathVariable Long id, @RequestBody Candidature data) {
+    public Candidature update(@PathVariable Long id, @RequestBody Candidature data, JwtAuthenticationToken actor) {
+        if (!staff(actor)) {
+            requireApplicant(id, actor);
+            data.setIdCandidat(null);
+        }
         return service.update(id, data);
     }
 
@@ -50,7 +75,8 @@ public class CandidatureController {
 
     @DeleteMapping("/candidatures/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, JwtAuthenticationToken actor) {
+        if (!staff(actor)) requireApplicant(id, actor);
         service.delete(id);
     }
 }

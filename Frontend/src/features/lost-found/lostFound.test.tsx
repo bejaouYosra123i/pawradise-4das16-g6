@@ -1,3 +1,4 @@
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ authenticated: true, userId: 'subject-42', hasRole: (role: string) => role === 'ADMIN' }) }));
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -25,10 +26,24 @@ describe('Lost & Found report card and wizard',()=>{
  it('renders the card and toggles its saved state',async()=>{mount();expect(await screen.findByText('Milo')).toBeInTheDocument();const save=screen.getAllByRole('button',{name:en.lost.save})[0];fireEvent.click(save);expect(save).toHaveAttribute('aria-pressed','true');expect(JSON.parse(localStorage.getItem('pawradise-saved-reports')||'[]')).toContain(14)});
  it('opens step one from both header buttons and shows species choices',async()=>{mount();await screen.findByText('Milo');fireEvent.click(screen.getByRole('button',{name:en.lost.createLost}));expect(screen.getByRole('region',{name:en.lost.stepAnimal})).toBeInTheDocument();expect(within(screen.getByRole('dialog')).getByRole('button',{name:/Dog/})).toBeInTheDocument();cleanup();mount();await screen.findByText('Milo');fireEvent.click(screen.getByRole('button',{name:en.lost.createFound}));expect(within(screen.getByRole('dialog')).getByRole('button',{name:/Cat/})).toBeInTheDocument()});
  it('blocks Next until a species is selected',async()=>{mount();await screen.findByText('Milo');fireEvent.click(screen.getByRole('button',{name:en.lost.createLost}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));expect(screen.getByRole('alert')).toHaveTextContent(en.lost.animalRequired);expect(screen.getByRole('region',{name:en.lost.stepAnimal})).toBeInTheDocument()});
- it('submits a lost report with current reporter, selected species and real DTO field names',async()=>{mount();await screen.findByText('Milo');fireEvent.click(screen.getByRole('button',{name:en.lost.createLost}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/Dog/}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.change(screen.getByLabelText(en.wizard.city),{target:{value:'Tunis'}});fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.change(screen.getByPlaceholderText(en.wizard.descriptionPlaceholder),{target:{value:'Brown collar'}});fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.lost.submit}));await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/lost-found/api/lost-reports',expect.objectContaining({method:'POST'})));const request=fetchMock.mock.calls.find(x=>String(x[0]).endsWith('/lost-reports'))?.[1];const body=JSON.parse(String(request?.body));expect(body).toMatchObject({reporterId:'demo-user',animalType:'Dog',city:'Tunis',petName:null,description:'Brown collar'});expect(body).toHaveProperty('lostDate');expect(body).not.toHaveProperty('observerId')});
+ it('submits a lost report with current reporter, selected species and real DTO field names',async()=>{mount();await screen.findByText('Milo');fireEvent.click(screen.getByRole('button',{name:en.lost.createLost}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/Dog/}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.change(screen.getByLabelText(en.wizard.city),{target:{value:'Tunis'}});fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.change(screen.getByPlaceholderText(en.wizard.descriptionPlaceholder),{target:{value:'Brown collar'}});fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.common.next}));fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:en.lost.submit}));await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/lost-found/api/lost-reports',expect.objectContaining({method:'POST'})));const request=fetchMock.mock.calls.find(x=>String(x[0]).endsWith('/lost-reports'))?.[1];const body=JSON.parse(String(request?.body));expect(body).toMatchObject({reporterId:'subject-42',animalType:'Dog',city:'Tunis',petName:null,description:'Brown collar'});expect(body).toHaveProperty('lostDate');expect(body).not.toHaveProperty('observerId')});
 });
 describe('Report pagination',()=>{it('changes the selected page and page size from clicked controls',()=>{const onPage=vi.fn(),onSize=vi.fn();render(<ReportPagination page={1} pages={3} total={29} size={12} onPage={onPage} onSize={onSize}/>);expect(screen.getByText('Showing 1–12 of 29')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'2'}));expect(onPage).toHaveBeenCalledWith(2);fireEvent.click(screen.getByRole('button',{name:new RegExp(en.toolbar.perPage)}));fireEvent.click(screen.getByRole('option',{name:'24'}));expect(onSize).toHaveBeenCalledWith(24)})});
 
 
 
 
+
+it('uploads photos through the authenticated multipart client',async()=>{
+  const {uploadLostFoundPhoto}=await import('../../api/lostFound');
+  const send=vi.fn<(path:string,options:RequestInit)=>Promise<unknown>>().mockResolvedValue({ok:true,json:async()=>({url:'/lost-found/api/uploads/example.jpg'})});
+  vi.stubGlobal('fetch',send);
+  try {
+    expect(await uploadLostFoundPhoto(new File(['image'],'photo.jpg',{type:'image/jpeg'}))).toBe('/api/lost-found/api/uploads/example.jpg');
+    const [path,options]=send.mock.calls[0];
+    expect(path).toBe('/api/lost-found/api/uploads');
+    expect(options.body).toBeInstanceOf(FormData);
+    expect(new Headers(options.headers).has('Authorization')).toBe(true);
+    expect(new Headers(options.headers).has('Content-Type')).toBe(false);
+  } finally {vi.unstubAllGlobals()}
+});

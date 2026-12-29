@@ -53,6 +53,8 @@ public class SightingService {
     public Sighting create(Long reportId, Sighting data) {
         Report report = reports.findById(reportId)
                 .orElseThrow(() -> new NotFoundException("Report " + reportId + " not found"));
+        CaseAccess.active(report);
+        data.setObserverId(CaseAccess.subject());
         validate(data);
 
         List<Evidence> sent = data.getEvidences() != null ? new ArrayList<>(data.getEvidences()) : List.of();
@@ -87,8 +89,10 @@ public class SightingService {
     @Transactional
     public Sighting update(Long id, Sighting data) {
         Sighting existing = findById(id);
+        CaseAccess.owner(existing.getObserverId());
+        CaseAccess.active(existing.getReport());
+        data.setObserverId(existing.getObserverId());
         validate(data);
-        existing.setObserverId(data.getObserverId());
         if (data.getSeenAt() != null) {
             existing.setSeenAt(data.getSeenAt());
         }
@@ -100,7 +104,10 @@ public class SightingService {
 
     @Transactional
     public void delete(Long id) {
-        sightings.delete(findById(id));
+        Sighting sighting = findById(id);
+        CaseAccess.owner(sighting.getObserverId());
+        CaseAccess.active(sighting.getReport());
+        sightings.delete(sighting);
     }
 
     private void checkHotzone(Report report) {
