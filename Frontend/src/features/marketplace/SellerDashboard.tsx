@@ -377,6 +377,34 @@ const PRODUCT_PHOTO_PRESETS = [
   { url: '/assets/marketplace/dog-collar.jpg', label: 'Dog collar' },
 ];
 
+function compressImageFile(file: File, maxSize = 800, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported image format.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas is unavailable in this browser.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function ProductFormModal({
   sellerId,
   initial,
@@ -400,7 +428,29 @@ function ProductFormModal({
   const [targetAnimal, setTargetAnimal] = useState<string>(initial?.targetAnimal ?? 'DOG');
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const [uploadError, setUploadError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Please choose an image file (JPG, PNG, WebP).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError('Image is too large (max 10 MB).');
+      return;
+    }
+    try {
+      setUploadError('');
+      const dataUrl = await compressImageFile(file);
+      setImageUrl(dataUrl);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to load image.');
+    }
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -472,6 +522,25 @@ function ProductFormModal({
               </button>
             )}
           </div>
+          <label className="mp-photo-upload">
+            <input type="file" accept="image/*" onChange={handleFileChange} />
+            {imageUrl ? (
+              <div className="mp-photo-upload-preview">
+                <img src={imageUrl} alt="Selected product preview" />
+                <div>
+                  <strong>Photo selected</strong>
+                  <span>Click to replace from your gallery</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mp-photo-upload-empty">
+                <strong>Choose a photo from your device</strong>
+                <span>JPG, PNG or WebP · automatically optimized</span>
+              </div>
+            )}
+          </label>
+          {uploadError && <small className="mp-field-error">{uploadError}</small>}
+          <p className="mp-photo-or">or pick a studio photo:</p>
           <div className="mp-photo-picker" role="radiogroup" aria-label="Choose a product photo">
             {PRODUCT_PHOTO_PRESETS.map((preset) => {
               const selected = imageUrl === preset.url;
