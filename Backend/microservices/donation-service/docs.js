@@ -35,6 +35,17 @@ function crudPaths({ path, tag, filters }) {
     };
 }
 
+function withSecurityResponses(paths) {
+    for (const [path, operations] of Object.entries(paths)) {
+        for (const [method, operation] of Object.entries(operations)) {
+            if (path === '/health') { operation.security = []; continue; }
+            operation.responses[401] = { description: 'Jeton absent ou invalide' };
+            if (method !== 'get') operation.responses[403] = { description: 'Rôle insuffisant' };
+        }
+    }
+    return paths;
+}
+
 module.exports = function registerDocs(app) {
     app.get('/v3/api-docs', (req, res) => {
         res.json({
@@ -46,7 +57,9 @@ module.exports = function registerDocs(app) {
             },
             // les appels "Try it out" passent par la Gateway
             servers: [{ url: 'http://localhost:8888/donation' }],
-            paths: Object.assign(
+            components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+            security: [{ bearerAuth: [] }],
+            paths: withSecurityResponses(Object.assign(
                 { '/health': { get: { tags: ['Monitoring'], summary: 'État du service', responses: { 200: { description: 'UP' } } } } },
                 {
                     '/api/donations/campaigns/{id}/spend': {
@@ -77,7 +90,7 @@ module.exports = function registerDocs(app) {
                     },
                 },
                 ...resources.map(crudPaths)
-            ),
+            )),
         });
     });
 };

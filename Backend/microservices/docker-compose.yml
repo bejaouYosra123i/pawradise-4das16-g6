@@ -445,6 +445,8 @@ services:
       HOST_IP: "donation-service"
       RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
       GATEWAY_URL: "http://api-gateway:8888"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
       TMPDIR: /app/tmp
     volumes:
       - donation-service-tmp:/app/tmp
