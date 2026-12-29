@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.services.AnimalAccess;
 import com.pawradise.vetcare.dto.ConsultationRequest;
 import com.pawradise.vetcare.dto.ConsultationResponse;
 import com.pawradise.vetcare.dto.AppointmentResponse;
@@ -23,6 +24,7 @@ import java.util.List;
 public class ConsultationController {
 
     private final ConsultationService service;
+    private final AnimalAccess access;
 
     @Operation(summary = "Assign an active, available veterinarian to an appointment")
     @PutMapping("/appointments/{id}/veterinarian/{vetId}")
@@ -44,13 +46,16 @@ public class ConsultationController {
     @Operation(summary = "Consultation history of an animal")
     @GetMapping("/animals/{animalId}/consultations")
     public List<ConsultationResponse> history(@PathVariable("animalId") Long animalId) {
+        access.require(animalId);
         return service.history(animalId).stream().map(ConsultationResponse::from).toList();
     }
 
     @Operation(summary = "Get a consultation by id")
     @GetMapping("/consultations/{id}")
     public ConsultationResponse get(@PathVariable("id") Long id) {
-        return ConsultationResponse.from(service.get(id));
+        var consultation = service.get(id);
+        access.require(consultation.getMedicalRecord().getAnimalId());
+        return ConsultationResponse.from(consultation);
     }
 
     @Operation(summary = "Correct the diagnosis, severity or weight of a consultation")

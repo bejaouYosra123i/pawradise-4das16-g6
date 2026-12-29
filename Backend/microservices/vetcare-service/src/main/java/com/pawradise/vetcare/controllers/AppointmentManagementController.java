@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import com.pawradise.vetcare.services.AnimalAccess;
 import com.pawradise.vetcare.dto.AppointmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +22,7 @@ import java.util.List;
 public class AppointmentManagementController {
 
     private final AppointmentManagementService service;
+    private final AnimalAccess access;
 
     @Operation(summary = "Book an appointment (future date, 30-minute slot rule)")
     @PostMapping
@@ -33,13 +35,15 @@ public class AppointmentManagementController {
     @GetMapping
     public List<AppointmentResponse> list(@RequestParam(required = false) Long animalId,
                                   @RequestParam(required = false) AppointmentStatus status) {
-        return service.list(animalId, status).stream().map(AppointmentResponse::from).toList();
+        return access.visible(service.list(animalId, status), a -> a.getAnimalId()).stream().map(AppointmentResponse::from).toList();
     }
 
     @Operation(summary = "Get an appointment by id")
     @GetMapping("/{id}")
     public AppointmentResponse get(@PathVariable Long id) {
-        return AppointmentResponse.from(service.get(id));
+        var appointment = service.get(id);
+        access.require(appointment.getAnimalId());
+        return AppointmentResponse.from(appointment);
     }
 
     @Operation(summary = "Move an active appointment to another date")
