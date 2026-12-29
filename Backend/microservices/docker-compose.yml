@@ -1,4 +1,4 @@
-services:
+﻿services:
   animalrescue-postgres:
     image: postgres:16
     environment:
@@ -755,4 +755,63 @@ services:
     depends_on:
       - prometheus
     environment:
-      GF_SECURITY_ADMIN_USER
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  frontend:
+    image: pawradise-frontend:local
+    build:
+      context: ../../Frontend
+      dockerfile: Dockerfile
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    volumes:
+      - frontend-cache:/var/cache/nginx
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+volumes:
+  animalrescue-data:
+  adoption-data:
+  vetcare-data:
+  lostfound-data:
+  marketplace-data:
+  donation-mongo-config:
+  donation-mongo-data:
+  rabbitmq-data:
+  keycloak-data:
+  keycloak-db-data:
+  eureka-1-logs:
+  eureka-2-logs:
+  lost-and-found-service-logs:
+  lost-and-found-service-2-logs:
+  lost-and-found-service-uploads:
+  adoption-service-logs:
+  animal-rescue-service-logs:
+  animal-rescue-service-2-logs:
+  vetcare-service-logs:
+  marketplace-service-logs:
+  marketplace-service-2-logs:
+  donation-service-tmp:
+  donation-service-2-tmp:
+  api-gateway-logs:
+  frontend-cache:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  pawradise-network:
+    name: pawradise-network
