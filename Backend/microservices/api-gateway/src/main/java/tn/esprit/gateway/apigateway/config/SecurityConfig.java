@@ -41,7 +41,9 @@ public class SecurityConfig {
                                 "/marketplace/api/products",
                                 "/marketplace/api/products/{id}",
                                 "/marketplace/api/categories",
-                                "/marketplace/api/categories/{id}")
+                                "/marketplace/api/categories/{id}",
+                                "/rescue/api/rescue/missions",
+                                "/rescue/api/rescue/missions/**")
                         .permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

@@ -1,0 +1,51 @@
+.animal-rescue{--rescue-gap:16px}
+.rescue-heading{align-items:flex-end}
+.rescue-role{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--border);border-radius:99px;background:#fff;color:var(--orange-dark);font-size:13px;font-weight:750;white-space:nowrap}
+.rescue-tabs{margin-top:8px}
+.rescue-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:24px 0 16px}
+.rescue-section-heading h2,.rescue-report-panel h2{margin:0 0 6px;font-size:clamp(23px,2.4vw,32px)}
+.rescue-section-heading p,.rescue-report-panel>p{margin:0;color:var(--text);line-height:1.55}
+.rescue-filter{display:grid;gap:5px;color:var(--text);font-size:13px;font-weight:650}
+.rescue-filter select,.rescue-inline-form select{min-width:170px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;color:var(--heading)}
+.rescue-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--rescue-gap);margin:18px 0}
+.rescue-card{min-width:0;padding:20px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow)}
+.rescue-card h3{margin:12px 0 7px;font-size:21px;overflow-wrap:anywhere}
+.rescue-card p{line-height:1.5}
+.rescue-card-top,.rescue-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rescue-title-row h3{margin:11px 0}
+.rescue-id{color:var(--text);font-size:13px;font-weight:700}
+.rescue-location{color:var(--orange-dark);font-weight:700}
+.rescue-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
+.rescue-facts>div{min-width:0;padding:10px;border-radius:10px;background:#f6f8fa}
+.rescue-facts dt{margin-bottom:4px;color:var(--text);font-size:12px;font-weight:650}
+.rescue-facts dd{margin:0;overflow-wrap:anywhere;font-size:14px}
+.rescue-link{color:var(--orange-dark);text-decoration:underline;font-weight:700}
+.rescue-note{color:var(--text);font-size:13px}
+.rescue-error,.rescue-success{padding:13px 16px;border-radius:10px;font-weight:650}
+.rescue-error{border-left:4px solid #bd321e;background:#fff0ed;color:#922f24}
+.rescue-success{border-left:4px solid #25814f;background:#e9f8ef;color:#17633b}
+.rescue-empty{text-align:center;color:var(--text)}
+.rescue-callout{padding:18px;border:1px solid #f1c195;border-radius:14px;background:#fff8f1}
+.rescue-callout h3{margin-top:0}
+.rescue-report-panel{max-width:900px;margin-inline:auto}
+.rescue-form{display:grid;gap:13px;margin:16px 0}
+.rescue-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rescue-form .form-field{min-width:0}
+.rescue-form input,.rescue-form select,.rescue-form textarea{min-width:0;width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:#fff;color:var(--heading)}
+.rescue-form input[type=checkbox]{width:auto}
+.rescue-create-mission{margin:18px 0}
+.rescue-create-mission>summary,.rescue-edit>summary{cursor:pointer;color:var(--orange-dark);font-weight:750}
+.rescue-management{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.rescue-action-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rescue-action-row .btn,.rescue-inline-form .btn,.rescue-edit .btn,.rescue-management .btn{min-height:40px;padding:9px 13px;font-size:13px}
+.rescue-inline-form{display:flex;flex-wrap:wrap;gap:7px}
+.rescue-inline-form select{min-width:205px}
+.rescue-edit{padding-top:12px;border-top:1px solid var(--border)}
+.rescue-edit .rescue-form{padding:8px 0}
+.rescue-edit .rescue-danger{margin:5px 0}
+.rescue-danger{border-color:#d94b3d;background:#fff;color:#a3261b}
+.rescue-complete-form{padding:15px;border-radius:12px;background:#f6f8fa}
+.rescue-complete-form h4,.rescue-management h4{margin:0}
+.rescue-management .check-field{display:flex;align-items:center;gap:8px;color:var(--text)}
+@media(max-width:850px){.rescue-card-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.rescue-heading,.rescue-section-heading{align-items:stretch;flex-direction:column}.rescue-role{align-self:flex-start}.rescue-form-grid,.rescue-facts{grid-template-columns:1fr}.rescue-inline-form{width:100%}.rescue-inline-form select{flex:1;min-width:0}.rescue-card{padding:16px}}

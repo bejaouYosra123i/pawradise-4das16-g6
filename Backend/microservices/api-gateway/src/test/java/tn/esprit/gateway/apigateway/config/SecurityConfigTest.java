@@ -99,6 +99,26 @@ class SecurityConfigTest {
                 .uri("/rescue/v3/api-docs")
                 .exchange()
                 .expectStatus().isNotFound();
+
+        webTestClient.get()
+                .uri("/rescue/api/rescue/missions")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.get()
+                .uri("/rescue/api/rescue/missions/1")
+                .exchange()
+                .expectStatus().isNotFound();
+
+        webTestClient.post()
+                .uri("/rescue/api/rescue/missions")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.get()
+                .uri("/rescue/api/rescue/requests")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test

@@ -47,4 +47,6 @@ L'interface impose la connexion Keycloak et ajoute le jeton Bearer aux appels vi
 
 `src/api/http.ts` centralise fetch, erreurs, jeton Bearer et détection des indisponibilités. `src/ui/App.tsx` contient la navigation et les pages de module, les données sont interrogées via TanStack Query. Le contrat documenté se trouve dans `docs/API-CONTRACT.md`.
 
+Animal Rescue est accessible depuis **Sauvetage** (`/sauvetage`). Les visiteurs peuvent consulter les missions; les comptes `USER` peuvent envoyer un signalement; les rôles `RESCUE_SERVICE` et `ADMIN` accèdent aux demandes, équipes, ressources et opérations de mission. Ces contrôles d’interface complètent, sans remplacer, les vérifications de rôle du backend.
+
 Pour ajouter un module, documenter d’abord ses routes/DTO dans `docs/API-CONTRACT.md`, puis ajouter sa route de gateway, ses fonctions typées dans `src/api/` et ses écrans React, avec états de chargement, vide et erreur.

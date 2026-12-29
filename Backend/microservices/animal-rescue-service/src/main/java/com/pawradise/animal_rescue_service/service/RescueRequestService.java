@@ -4,8 +4,10 @@ import com.pawradise.animal_rescue_service.dto.RescueRequestCreateDTO;
 import com.pawradise.animal_rescue_service.dto.RescueRequestResponseDTO;
 import com.pawradise.animal_rescue_service.entity.RescueRequest;
 import com.pawradise.animal_rescue_service.enums.RequestStatus;
+import com.pawradise.animal_rescue_service.exception.BusinessConflictException;
 import com.pawradise.animal_rescue_service.exception.ResourceNotFoundException;
 import com.pawradise.animal_rescue_service.mapper.RescueRequestMapper;
+import com.pawradise.animal_rescue_service.repository.RescueMissionRepository;
 import com.pawradise.animal_rescue_service.repository.RescueRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.List;
 public class RescueRequestService {
 
     private final RescueRequestRepository repository;
+    private final RescueMissionRepository missionRepository;
     private final RescueRequestMapper mapper;
 
     @Transactional
@@ -48,7 +51,12 @@ public class RescueRequestService {
 
     @Transactional
     public void delete(Long id) {
-        repository.delete(getEntity(id));
+        RescueRequest request = getEntity(id);
+        if (request.getStatus() == RequestStatus.MISSION_CREATED || missionRepository.existsByRequestId(id)) {
+            throw new BusinessConflictException(
+                    "Impossible de supprimer le signalement #" + id + " car il est déjà lié à une mission");
+        }
+        repository.delete(request);
     }
 
     private RescueRequest getEntity(Long id) {

@@ -59,10 +59,16 @@ public class RescueMissionService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Demande introuvable : " + dto.requestId()));
 
-        if (request.getStatus() != RequestStatus.PENDING) {
+        if (request.getStatus() != RequestStatus.PENDING || missionRepository.existsByRequestId(request.getId())) {
             throw new BusinessConflictException(
                     "Impossible de créer une mission : la demande #" + request.getId()
                             + " est déjà au statut " + request.getStatus());
+        }
+
+        String normalizedCode = dto.missionCode().trim();
+        if (missionRepository.existsByMissionCodeIgnoreCase(normalizedCode)) {
+            throw new BusinessConflictException(
+                    "Impossible de créer la mission : le code '" + normalizedCode + "' existe déjà");
         }
 
         RescueMission mission = mapper.toEntity(dto, request);
@@ -309,13 +315,35 @@ public class RescueMissionService {
     @Transactional
     public RescueMissionResponseDTO update(Long id, RescueMissionCreateDTO dto) {
         RescueMission existing = getEntity(id);
+        if (dto.requestId() != null && existing.getRequest() != null
+                && !dto.requestId().equals(existing.getRequest().getId())) {
+            throw new BusinessConflictException(
+                    "Impossible de rattacher la mission #" + id + " à une autre demande");
+        }
+        String normalizedCode = dto.missionCode().trim();
+        if (missionRepository.existsByMissionCodeIgnoreCaseAndIdNot(normalizedCode, id)) {
+            throw new BusinessConflictException(
+                    "Le code mission '" + normalizedCode + "' est déjà utilisé par une autre mission");
+        }
         mapper.updateEntity(existing, dto);
         return mapper.toResponse(missionRepository.save(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        missionRepository.delete(getEntity(id));
+        RescueMission mission = getEntity(id);
+        if (mission.getStatus() == MissionStatus.ASSIGNED || mission.getStatus() == MissionStatus.ON_SITE) {
+            throw new BusinessConflictException(
+                    "Impossible de supprimer la mission #" + id
+                            + " : elle est liée à une opération en cours (statut " + mission.getStatus() + ")");
+        }
+        if (mission.getStatus() == MissionStatus.PROPOSED && mission.getRequest() != null
+                && mission.getRequest().getStatus() == RequestStatus.MISSION_CREATED) {
+            RescueRequest request = mission.getRequest();
+            request.setStatus(RequestStatus.PENDING);
+            requestRepository.save(request);
+        }
+        missionRepository.delete(mission);
     }
 
     private void validateMissionAssignable(RescueMission mission) {
