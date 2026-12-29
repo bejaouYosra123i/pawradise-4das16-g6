@@ -75,8 +75,17 @@ Les services communiquent de manière synchrone (via Eureka avec répartition de
 ### Comptes et rôles de test Keycloak (realm `pawradise`)
 
 - **Client public Frontend** : `pawradise-frontend` (Standard Flow + PKCE `S256`, `redirectUris`: `http://localhost:5173/*`, `http://localhost:3000/*`).
-- **Rôles realm déclarés** (`Documentation/realm-pawradise.json` et `realm-pawradise.json`) : `USER`, `BUYER`, `SELLER`, `ADMIN`, `ADOPTION_SERVICE`, `RESCUE_SERVICE`, `DONATION_SERVICE`.
-- **Compte de démonstration dans l'export** : `testuser` (`USER`). Pour démontrer les parcours Marketplace (`BUYER`, `SELLER`, `ADMIN`), créer/attribuer ces rôles distincts localement dans Keycloak (`http://localhost:8180`) sans jamais attribuer `SELLER` par défaut à tous les acheteurs.
+- **Rôles realm déclarés** (`Documentation/realm-pawradise.json` et `realm-pawradise.json`) : `USER`, `BUYER`, `SELLER`, `ADMIN`, `ADOPTION_SERVICE`, `RESCUE_SERVICE`, `DONATION_ADMIN`, `DONATION_SERVICE`, `LOSTFOUND_SERVICE`.
+- **Comptes de démonstration inclus dans l'export** (environnement local uniquement) :
+
+| Utilisateur | Mot de passe | Rôles |
+|---|---|---|
+| `adminuser` | `admin` | `ADMIN`, `USER` |
+| `testuser` | `test` | `USER` |
+| `buyer1` | `buyer` | `USER`, `BUYER` |
+| `seller1` | `seller` | `USER`, `BUYER`, `SELLER` |
+| `rescueuser` | `rescue` | `RESCUE_SERVICE`, `USER` |
+
 - **Client confidentiel `marketplace-admin-client`** : `serviceAccountsEnabled: true`, rôles `realm-management` (`view-realm`, `view-users`, `manage-users`), secret fourni uniquement via la variable d'environnement `KEYCLOAK_ADMIN_CLIENT_SECRET` (jamais dans Git — voir [`Frontend/README.md`](./Frontend/README.md)).
 
 ### Démarrage rapide
@@ -110,6 +119,7 @@ npm run dev
 - Interface : `http://localhost:5173` (proxy `/api` → `http://localhost:8888`)
 - Swagger UI unifié via la Gateway : `http://localhost:8888/swagger-ui.html` (définition **Marketplace** : `/marketplace/v3/api-docs`)
 - Collection Postman : [`Documentation/Pawradise_Marketplace.postman_collection.json`](./Documentation/Pawradise_Marketplace.postman_collection.json)
+- Collection Postman VetCare : [`Documentation/Pawradise_VetCare.postman_collection.json`](./Documentation/Pawradise_VetCare.postman_collection.json)
 - Export realm Keycloak : [`Documentation/realm-pawradise.json`](./Documentation/realm-pawradise.json)
 
 ### Principes de conception
