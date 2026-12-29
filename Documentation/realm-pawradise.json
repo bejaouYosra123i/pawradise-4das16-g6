@@ -4,6 +4,9 @@
   "sslRequired": "none",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
+  "rememberMe": true,
+  "resetPasswordAllowed": true,
+  "loginTheme": "pawradise",
   "roles": {
     "realm": [
       { "name": "USER", "description": "Utilisateur standard" },
@@ -13,7 +16,8 @@
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
       { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },
       { "name": "DONATION_ADMIN" },
-      { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" }
+      { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" },
+      { "name": "LOSTFOUND_SERVICE", "description": "Service Lost-and-Found" }
     ]
   },
   "clients": [
@@ -22,6 +26,7 @@
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
       "redirectUris": ["http://localhost:5173/*", "http://localhost:3000/*"],
       "webOrigins": ["http://localhost:5173", "http://localhost:3000"],
       "protocol": "openid-connect"
@@ -41,16 +46,72 @@
       "serviceAccountsEnabled": true,
       "secret": "rescue-secret",
       "protocol": "openid-connect"
+    },
+    {
+      "clientId": "lost-and-found-service",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "secret": "lostfound-secret",
+      "protocol": "openid-connect"
     }
   ],
   "users": [
     {
       "username": "testuser",
+      "firstName": "Test",
+      "lastName": "User",
       "enabled": true,
       "email": "test@test.com",
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "test" }],
       "realmRoles": ["USER"]
+    },
+    {
+      "username": "adminuser",
+      "firstName": "Admin",
+      "lastName": "User",
+      "enabled": true,
+      "email": "admin@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "admin" }],
+      "realmRoles": ["ADMIN", "USER"]
+    },
+    {
+      "username": "buyer1",
+      "firstName": "Demo",
+      "lastName": "Buyer",
+      "enabled": true,
+      "email": "buyer1@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "buyer" }],
+      "realmRoles": ["USER", "BUYER"]
+    },
+    {
+      "username": "seller1",
+      "firstName": "Demo",
+      "lastName": "Seller",
+      "enabled": true,
+      "email": "seller1@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "seller" }],
+      "realmRoles": ["USER", "BUYER", "SELLER"]
+    },
+    {
+      "username": "rescueuser",
+      "firstName": "Rescue",
+      "lastName": "Team",
+      "enabled": true,
+      "email": "rescue@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "rescue" }],
+      "realmRoles": ["RESCUE_SERVICE", "USER"]
+    },
+    {
+      "username": "service-account-animal-rescue-service",
+      "enabled": true,
+      "serviceAccountClientId": "animal-rescue-service",
+      "realmRoles": ["RESCUE_SERVICE"]
     }
   ]
 }

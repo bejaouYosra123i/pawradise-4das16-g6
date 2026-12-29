@@ -78,6 +78,26 @@
       "realmRoles": ["ADMIN", "USER"]
     },
     {
+      "username": "buyer1",
+      "firstName": "Demo",
+      "lastName": "Buyer",
+      "enabled": true,
+      "email": "buyer1@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "buyer" }],
+      "realmRoles": ["USER", "BUYER"]
+    },
+    {
+      "username": "seller1",
+      "firstName": "Demo",
+      "lastName": "Seller",
+      "enabled": true,
+      "email": "seller1@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "seller" }],
+      "realmRoles": ["USER", "BUYER", "SELLER"]
+    },
+    {
       "username": "rescueuser",
       "firstName": "Rescue",
       "lastName": "Team",
