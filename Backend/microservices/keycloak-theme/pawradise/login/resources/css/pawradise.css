@@ -53,6 +53,26 @@ body,
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
 }
 
+.kc-logo-text {
+  background-image: none !important;
+  height: auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.kc-logo-text span {
+  display: inline !important;
+  font-size: 26px !important;
+  font-weight: 850 !important;
+  letter-spacing: 0.14em !important;
+  color: #ffffff !important;
+  text-transform: uppercase !important;
+  visibility: visible !important;
+}
+
 #kc-header-wrapper::before {
   content: '🐾';
   font-size: 24px;
