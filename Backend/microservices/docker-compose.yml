@@ -1,0 +1,817 @@
+﻿services:
+  animalrescue-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: animalrescue_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
+    ports:
+      - "5431:5432"
+    volumes:
+      - animalrescue-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d animalrescue_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  adoption-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: adoption_db
+      POSTGRES_USER: adoption
+      POSTGRES_PASSWORD: "${ADOPTION_DB_PASSWORD}"
+    ports:
+      - "5438:5432"
+    volumes:
+      - adoption-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adoption -d adoption_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  vetcare-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: vetcare_db
+      POSTGRES_USER: vetcare
+      POSTGRES_PASSWORD: "${VETCARE_DB_PASSWORD}"
+    ports:
+      - "5439:5432"
+    volumes:
+      - vetcare-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetcare -d vetcare_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  lostfound-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: lostfound_db
+      POSTGRES_USER: lostfound
+      POSTGRES_PASSWORD: "${LOSTFOUND_DB_PASSWORD}"
+    ports:
+      - "5440:5432"
+    volumes:
+      - lostfound-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lostfound -d lostfound_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  marketplace-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: marketplace_db
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: "${MARKETPLACE_DB_PASSWORD}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - marketplace-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketplace -d marketplace_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  donation-mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - donation-mongo-config:/data/configdb
+      - donation-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 20s
+      retries: 15
+      start_period: 45s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running"]
+      interval: 10s
+      timeout: 15s
+      retries: 15
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  eureka-1:
+    image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    command:
+      - "--server.port=8761"
+      - "--eureka.client.register-with-eureka=true"
+      - "--eureka.client.fetch-registry=true"
+      - "--eureka.client.service-url.defaultZone=http://eureka-2:8762/eureka/"
+      - "--eureka.instance.hostname=eureka-1"
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      LOGGING_FILE_NAME: /app/logs/eureka.log
+    ports:
+      - "8761:8761"
+    volumes:
+      - eureka-1-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  eureka-2:
+    image: eureka-server:local
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    depends_on:
+      eureka-1:
+        condition: service_started
+    command:
+      - "--server.port=8762"
+      - "--eureka.client.register-with-eureka=true"
+      - "--eureka.client.fetch-registry=true"
+      - "--eureka.client.service-url.defaultZone=http://eureka-1:8761/eureka/"
+      - "--eureka.instance.hostname=eureka-2"
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      LOGGING_FILE_NAME: /app/logs/eureka.log
+    ports:
+      - "8762:8762"
+    volumes:
+      - eureka-2-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8762/"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  lost-and-found-service:
+    image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
+    depends_on:
+      lostfound-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      marketplace-service:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8081"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
+      SPRING_DATASOURCE_USERNAME: "lostfound"
+      SPRING_DATASOURCE_PASSWORD: "${LOSTFOUND_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "lost-and-found-service"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - lost-and-found-service-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19081/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  lost-and-found-service-2:
+    image: lost-and-found-service:local
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
+    depends_on:
+      lost-and-found-service:
+        condition: service_healthy
+      lostfound-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8091"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
+      SPRING_DATASOURCE_USERNAME: "lostfound"
+      SPRING_DATASOURCE_PASSWORD: "${LOSTFOUND_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "lost-and-found-service-2"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      LOSTFOUND_CLIENT_SECRET: "lostfound-secret"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - lost-and-found-service-2-logs:/app/logs
+      - lost-and-found-service-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19081/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  adoption-service:
+    image: adoption-service:local
+    build:
+      context: .
+      dockerfile: adoption-service/Dockerfile
+    depends_on:
+      adoption-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      vetcare-service:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8085"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://adoption-db:5432/adoption_db"
+      SPRING_DATASOURCE_USERNAME: "adoption"
+      SPRING_DATASOURCE_PASSWORD: "${ADOPTION_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "adoption-service"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      LOGGING_FILE_NAME: "/app/logs/$${HOSTNAME}.log"
+    volumes:
+      - adoption-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  animal-rescue-service:
+    image: animal-rescue-service:local
+    build:
+      context: .
+      dockerfile: animal-rescue-service/Dockerfile
+    depends_on:
+      animalrescue-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8082"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
+      SPRING_DATASOURCE_USERNAME: "postgres"
+      SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service"
+      EUREKA_INSTANCE_INSTANCE_ID: "animal-rescue-service:animal-rescue-service:8082"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET: "rescue-secret"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - animal-rescue-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  animal-rescue-service-2:
+    image: animal-rescue-service:local
+    build:
+      context: .
+      dockerfile: animal-rescue-service/Dockerfile
+    depends_on:
+      animalrescue-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      animal-rescue-service:
+        condition: service_healthy
+      adoption-service:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SPRING_PROFILES_ACTIVE: "instance2"
+      SERVER_PORT: "8092"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
+      SPRING_DATASOURCE_USERNAME: "postgres"
+      SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service-2"
+      EUREKA_INSTANCE_INSTANCE_ID: "animal-rescue-service:animal-rescue-service-2:8092"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET: "rescue-secret"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - animal-rescue-service-2-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  vetcare-service:
+    image: vetcare-service:local
+    build:
+      context: .
+      dockerfile: vetcare-service/Dockerfile
+    depends_on:
+      vetcare-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      TZ: "Africa/Tunis"
+      SERVER_PORT: "8083"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://vetcare-db:5432/vetcare_db"
+      SPRING_DATASOURCE_USERNAME: "vetcare"
+      SPRING_DATASOURCE_PASSWORD: "${VETCARE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "vetcare-service"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - vetcare-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  marketplace-service:
+    image: marketplace-service:local
+    build:
+      context: .
+      dockerfile: marketplace-service/Dockerfile
+    depends_on:
+      marketplace-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8084"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://marketplace-db:5432/marketplace_db"
+      SPRING_DATASOURCE_USERNAME: "marketplace"
+      SPRING_DATASOURCE_PASSWORD: "${MARKETPLACE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "marketplace-service"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ADMIN_URL: "http://keycloak:8080"
+      KEYCLOAK_ADMIN_CLIENT_SECRET: "${KEYCLOAK_ADMIN_CLIENT_SECRET:-}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - marketplace-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  donation-service:
+    image: donation-service:local
+    build:
+      context: ./donation-service
+      dockerfile: Dockerfile
+    depends_on:
+      donation-mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      PORT: "8086"
+      MONGO_URI: "${MONGO_URI}"
+      EUREKA_URL: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      HOST_IP: "donation-service"
+      EUREKA_INSTANCE_ID: "donation-service:donation-service:8086"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      GATEWAY_URL: "http://api-gateway:8888"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      TMPDIR: /app/tmp
+    volumes:
+      - donation-service-tmp:/app/tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8086/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  marketplace-service-2:
+    profiles: ["lb"]
+    image: marketplace-service:local
+    build:
+      context: .
+      dockerfile: marketplace-service/Dockerfile
+    depends_on:
+      marketplace-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8094"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://marketplace-db:5432/marketplace_db"
+      SPRING_DATASOURCE_USERNAME: "marketplace"
+      SPRING_DATASOURCE_PASSWORD: "${MARKETPLACE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "marketplace-service-2"
+      EUREKA_INSTANCE_INSTANCE_ID: "marketplace:marketplace-service-2:8094"
+      EUREKA_INSTANCE_METADATA_MAP_WEIGHT: "1"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ADMIN_URL: "http://keycloak:8080"
+      KEYCLOAK_ADMIN_CLIENT_SECRET: "${KEYCLOAK_ADMIN_CLIENT_SECRET:-}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - marketplace-service-2-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8094/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  donation-service-2:
+    image: donation-service:local
+    build:
+      context: ./donation-service
+      dockerfile: Dockerfile
+    depends_on:
+      donation-mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      PORT: "8096"
+      MONGO_URI: "${MONGO_URI}"
+      EUREKA_URL: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      HOST_IP: "donation-service-2"
+      EUREKA_INSTANCE_ID: "donation-service:donation-service-2:8096"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      GATEWAY_URL: "http://api-gateway:8888"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      TMPDIR: /app/tmp
+    volumes:
+      - donation-service-2-tmp:/app/tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8096/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  keycloak-db:
+    image: postgres:16
+    container_name: keycloak-db
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      JAVA_OPTS_APPEND: "-XX:TieredStopAtLevel=1"
+      KEYCLOAK_ADMIN: "admin"
+      KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
+      KC_HTTP_ENABLED: "true"
+      KC_DB: "postgres"
+      KC_DB_URL: "jdbc:postgresql://keycloak-db:5432/keycloak"
+      KC_DB_USERNAME: "keycloak"
+      KC_DB_PASSWORD: "keycloak"
+    ports:
+      - "8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ../../realm-pawradise.json:/opt/keycloak/data/import/realm-pawradise.json:ro
+      - ./keycloak-theme:/opt/keycloak/themes:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 120s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  api-gateway:
+    image: api-gateway:local
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    depends_on:
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SERVER_PORT: "8888"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "api-gateway"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    ports:
+      - "8888:8888"
+    volumes:
+      - api-gateway-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  frontend:
+    image: pawradise-frontend:local
+    build:
+      context: ../../Frontend
+      dockerfile: Dockerfile
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    volumes:
+      - frontend-cache:/var/cache/nginx
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+volumes:
+  animalrescue-data:
+  adoption-data:
+  vetcare-data:
+  lostfound-data:
+  marketplace-data:
+  donation-mongo-config:
+  donation-mongo-data:
+  rabbitmq-data:
+  keycloak-data:
+  keycloak-db-data:
+  eureka-1-logs:
+  eureka-2-logs:
+  lost-and-found-service-logs:
+  lost-and-found-service-2-logs:
+  lost-and-found-service-uploads:
+  adoption-service-logs:
+  animal-rescue-service-logs:
+  animal-rescue-service-2-logs:
+  vetcare-service-logs:
+  marketplace-service-logs:
+  marketplace-service-2-logs:
+  donation-service-tmp:
+  donation-service-2-tmp:
+  api-gateway-logs:
+  frontend-cache:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  pawradise-network:
+    name: pawradise-network

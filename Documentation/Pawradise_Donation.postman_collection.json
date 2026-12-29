@@ -1,0 +1,74 @@
+{
+  "info": {
+    "name": "PAWRADISE - Donation & Resources (Shared Service)",
+    "description": "Collection Postman pour le microservice partagé donation-service (Node.js + Express 5 + MongoDB + RabbitMQ) via API Gateway (http://localhost:8888).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8888" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "campaignId", "value": "" },
+    { "key": "donorId", "value": "" },
+    { "key": "donationId", "value": "" },
+    { "key": "sponsorshipId", "value": "" },
+    { "key": "receiptNumber", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Docs & Health",
+      "item": [
+        { "name": "OpenAPI Spec via Gateway (200)", "request": { "method": "GET", "url": "{{gatewayUrl}}/donation/v3/api-docs" } },
+        { "name": "Health Check (JWT)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/health" } }
+      ]
+    },
+    {
+      "name": "2. Campaigns & Consolidated Report",
+      "item": [
+        { "name": "List Campaigns", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/campaigns" } },
+        {
+          "name": "Create Campaign",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Winter Shelter Relief\",\n  \"description\": \"Food and medical kits for rescued dogs\",\n  \"goalAmount\": 2000,\n  \"currentAmount\": 1000,\n  \"startDate\": \"2026-12-01T00:00:00Z\",\n  \"endDate\": \"2027-03-01T00:00:00Z\",\n  \"status\": \"ACTIVE\",\n  \"shelterId\": \"REF-1\"\n}" },
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns"
+          }
+        },
+        { "name": "Get Consolidated Report", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/campaigns/{{campaignId}}/report" } }
+      ]
+    },
+    {
+      "name": "3. Sponsorships (Sync with Adoption)",
+      "item": [
+        { "name": "Sponsorship Summary", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/sponsorships/summary" } },
+        {
+          "name": "Create Organization Sponsorship",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"donorId\": \"{{donorId}}\",\n  \"targetType\": \"ORGANIZATION\",\n  \"shelterId\": \"REF-1\",\n  \"amount\": 50,\n  \"frequency\": \"MONTHLY\"\n}" },
+            "url": "{{gatewayUrl}}/donation/api/donations/sponsorships"
+          }
+        },
+        { "name": "Pause Sponsorship", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/sponsorships/{{sponsorshipId}}/pause" } },
+        { "name": "Resume Sponsorship", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/sponsorships/{{sponsorshipId}}/resume" } },
+        { "name": "End Sponsorship", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/sponsorships/{{sponsorshipId}}/end" } }
+      ]
+    },
+    {
+      "name": "4. Receipts",
+      "item": [
+        { "name": "List Receipts", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/receipts" } },
+        { "name": "Generate Receipt for Donation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/receipts/generate/{{donationId}}" } },
+        { "name": "Find Receipt by Number", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/donations/receipts/number/{{receiptNumber}}" } }
+      ]
+    },
+    {
+      "name": "5. Shared Resources (RabbitMQ & Inter-service)",
+      "item": [
+        { "name": "List Resource Inventory", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/resources/inventory" } },
+        { "name": "List Resource Requests", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }], "url": "{{gatewayUrl}}/donation/api/resources/requests" } }
+      ]
+    }
+  ]
+}

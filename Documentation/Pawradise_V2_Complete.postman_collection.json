@@ -1,0 +1,517 @@
+{
+  "info": {
+    "_postman_id": "pawradise-v2-complete-2026",
+    "name": "PAWRADISE V2 — Collection Complète (Soutenance)",
+    "description": "Collection Postman harmonisée et synchronisée pour la démonstration Validation 2 PAWRADISE.\n\nUtilisation :\n1. Importer cette collection ET Pawradise_V2_Local.postman_environment.json\n2. Sélectionner l'environnement « PAWRADISE V2 Local »\n3. Lancer « Run collection » (ou les dossiers 0 à 6 dans l'ordre).\n\nTous les tokens Keycloak et IDs (productId, campaignId, donorId, donationId) sont automatiquement sauvegardés et réutilisés.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Auth & Keycloak (Tokens Auto)",
+      "item": [
+        {
+          "name": "OIDC Discovery (.well-known)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/.well-known/openid-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('issuer claim matches', () => pm.expect(j.issuer).to.eql('http://localhost:8180/realms/pawradise'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get USER Token (testuser)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "username", "value": "testuser" },
+                { "key": "password", "value": "test" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER token received (200)', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('userToken', d.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get BUYER Token (buyer1)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "username", "value": "buyer1" },
+                { "key": "password", "value": "buyer" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set('buyerToken', pm.response.json().access_token);",
+                  "  pm.test('BUYER token saved', () => pm.expect(pm.response.json().access_token).to.be.a('string'));",
+                  "} else {",
+                  "  console.warn('buyer1 non importé dans Keycloak : réimporter realm-pawradise.json pour activer buyer1');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get SELLER Token (seller1)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "username", "value": "seller1" },
+                { "key": "password", "value": "seller" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set('sellerToken', pm.response.json().access_token);",
+                  "  pm.test('SELLER token saved', () => pm.expect(pm.response.json().access_token).to.be.a('string'));",
+                  "} else {",
+                  "  console.warn('seller1 non importé dans Keycloak : réimporter realm-pawradise.json pour activer seller1');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get ADMIN Token (adminuser)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "{{clientId}}" },
+                { "key": "username", "value": "adminuser" },
+                { "key": "password", "value": "admin" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN token received (200)', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Infrastructure (Eureka, Gateway & OpenAPI)",
+      "item": [
+        {
+          "name": "Gateway Health (:8888)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/actuator/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Gateway UP (200)', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Eureka 1 Apps Registry",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{eurekaUrl}}/eureka/apps" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Eureka UP (200)', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "OpenAPI — Marketplace",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/v3/api-docs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Marketplace OpenAPI 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "OpenAPI — Donation",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/donation/v3/api-docs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Donation OpenAPI 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "OpenAPI — Animal Rescue",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/rescue/v3/api-docs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Rescue OpenAPI 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "OpenAPI — Lost & Found",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/lost-found/v3/api-docs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lost & Found OpenAPI 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "OpenAPI — VetCare",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/vetcare/v3/api-docs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('VetCare OpenAPI 200', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Sécurité Keycloak (200 / 401 / 403)",
+      "item": [
+        {
+          "name": "Public Products (no JWT -> 200)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Public products 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "if (Array.isArray(list) && list.length > 0) pm.environment.set('productId', String(list[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Private Sellers (no JWT -> 401)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/sellers" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unauthorized 401', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "Private Campaigns (no JWT -> 401)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/donation/api/donations/campaigns" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unauthorized 401', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "USER GET Campaigns (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('USER read campaigns 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "USER GET Admin Sellers (403 Forbidden)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Forbidden 403', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "USER DELETE Campaign (403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns/000000000000000000000000"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Forbidden 403', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "ADMIN GET Sellers (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('ADMIN allowed 200', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. Marketplace (Catalogue, Admin, Recommandations)",
+      "item": [
+        {
+          "name": "List Categories (Public)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/categories" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Categories 200', () => pm.response.to.have.status(200));",
+                  "const cats = pm.response.json();",
+                  "if (Array.isArray(cats) && cats.length > 0) pm.environment.set('categoryId', String(cats[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Product by ID (Dynamic)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products/{{productId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Product detail 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Filter Products by Category",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products?categoryId={{categoryId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Filtered products 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "ADMIN List Coupons",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/coupons"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Coupons 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Recommendations (Sync Adoption + VetCare)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/products/recommendations/1"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Recommendations 200', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. Donation & Resources (CRUD Synchronisé + Report)",
+      "item": [
+        {
+          "name": "1) ADMIN Create Campaign (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Demo Postman Shelter Fund\",\n  \"description\": \"Campagne temporaire créée par Postman\",\n  \"goalAmount\": 1000,\n  \"currentAmount\": 0,\n  \"status\": \"ACTIVE\",\n  \"startDate\": \"2026-01-01T00:00:00.000Z\",\n  \"endDate\": \"2027-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Campaign created 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "if (d._id) pm.environment.set('campaignId', d._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2) USER Create Donor (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Demo\",\n  \"lastName\": \"Donor\",\n  \"email\": \"demo.postman+{{$timestamp}}@pawradise.tn\"\n}"
+            },
+            "url": "{{gatewayUrl}}/donation/api/donations/donors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Donor created 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "if (d._id) pm.environment.set('donorId', d._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3) USER Create Donation (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donorId\": \"{{donorId}}\",\n  \"campaignId\": \"{{campaignId}}\",\n  \"amount\": 150,\n  \"paymentStatus\": \"COMPLETED\",\n  \"frequency\": \"ONE_TIME\"\n}"
+            },
+            "url": "{{gatewayUrl}}/donation/api/donations"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Donation created 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "if (d._id) pm.environment.set('donationId', d._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4) USER Consolidated Campaign Report (Sync)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns/{{campaignId}}/report"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Campaign report 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5) ADMIN Delete Donation (Cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/{{donationId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Donation deleted (200/204)', () => pm.expect([200, 204]).to.include(pm.response.code));"] } }]
+        },
+        {
+          "name": "6) ADMIN Delete Donor (Cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/donors/{{donorId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Donor deleted (200/204)', () => pm.expect([200, 204]).to.include(pm.response.code));"] } }]
+        },
+        {
+          "name": "7) ADMIN Delete Campaign (Cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/donation/api/donations/campaigns/{{campaignId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Campaign deleted (200/204)', () => pm.expect([200, 204]).to.include(pm.response.code));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "5. Autres Microservices (via Gateway)",
+      "item": [
+        {
+          "name": "Animal Rescue — Missions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/rescue/api/rescue/missions"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Rescue missions 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Lost & Found — Reports",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/lost-found/api/reports"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lost & Found reports 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "VetCare — Appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/vetcare/api/vetcare/appointments"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('VetCare appointments 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Adoption — Listings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{gatewayUrl}}/adoption/api/annonces"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Adoption listings 200', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "6. Monitoring (Prometheus & Grafana)",
+      "item": [
+        {
+          "name": "Prometheus Targets",
+          "request": { "method": "GET", "url": "{{prometheusUrl}}/api/v1/targets" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Prometheus 200', () => pm.response.to.have.status(200));",
+                  "const targets = pm.response.json().data.activeTargets;",
+                  "pm.test('All targets UP', () => pm.expect(targets.every(t => t.health === 'up')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prometheus Query (donation_up)",
+          "request": { "method": "GET", "url": "{{prometheusUrl}}/api/v1/query?query=donation_up" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Query 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Grafana Health",
+          "request": { "method": "GET", "url": "{{grafanaUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Grafana 200', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    }
+  ]
+}

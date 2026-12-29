@@ -1,0 +1,296 @@
+{
+  "info": {
+    "name": "PAWRADISE - Marketplace & Security (Validation 2)",
+    "description": "Collection Postman pour tester Marketplace via l'API Gateway (http://localhost:8888), incluant l'authentification Keycloak (PKCE/token), les routes publiques, les erreurs 401/403 et les parcours BUYER, SELLER et ADMIN. Aucun secret ou mot de passe réel n'est stocké dans cette collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8888" },
+    { "key": "keycloakUrl", "value": "http://localhost:8180" },
+    { "key": "realm", "value": "pawradise" },
+    { "key": "clientId", "value": "pawradise-frontend" },
+    { "key": "buyerToken", "value": "" },
+    { "key": "sellerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "productId", "value": "2" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "sellerId", "value": "1" },
+    { "key": "orderId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth (Keycloak)",
+      "item": [
+        {
+          "name": "Get Token (replace username/password locally)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "client_id", "value": "{{clientId}}", "type": "text" },
+                { "key": "username", "value": "<username>", "type": "text" },
+                { "key": "password", "value": "<password>", "type": "text" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Public Catalog & Health (No JWT -> 200)",
+      "item": [
+        {
+          "name": "Gateway Health",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/actuator/health" }
+        },
+        {
+          "name": "OpenAPI Marketplace (via Gateway)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/v3/api-docs" }
+        },
+        {
+          "name": "List Products (Public 200)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products" }
+        },
+        {
+          "name": "Get Product by ID (Public 200)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products/{{productId}}" }
+        },
+        {
+          "name": "List Categories (Public 200)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/categories" }
+        },
+        {
+          "name": "Get Category by ID (Public 200)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/categories/{{categoryId}}" }
+        }
+      ]
+    },
+    {
+      "name": "2. Security Proofs (401 / 403)",
+      "item": [
+        {
+          "name": "List Sellers without JWT (Expect 401)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/sellers" }
+        },
+        {
+          "name": "Recommendations without JWT (Expect 401)",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/marketplace/api/products/recommendations/1" }
+        },
+        {
+          "name": "List Sellers with BUYER JWT (Expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers"
+          }
+        },
+        {
+          "name": "Create Product with BUYER JWT (Expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Forbidden Product\",\n  \"description\": \"Should be rejected with 403\",\n  \"price\": 19.90,\n  \"imageUrl\": \"\",\n  \"targetAnimal\": \"DOG\",\n  \"stockQuantity\": 5,\n  \"lowStockThreshold\": 2,\n  \"sellerId\": 1,\n  \"categoryId\": 1\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Buyer Flow (BUYER JWT)",
+      "item": [
+        {
+          "name": "Get My Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/cart/{{userId}}"
+          }
+        },
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 1\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/cart/{{userId}}/items"
+          }
+        },
+        {
+          "name": "Checkout Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": \"14 Avenue Habib Bourguiba, Tunis\",\n  \"paymentMethod\": \"CARD_TEST\"\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/cart/{{userId}}/checkout"
+          }
+        },
+        {
+          "name": "Pay Order (Simulated)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/payments/orders/{{orderId}}/pay"
+          }
+        },
+        {
+          "name": "List My Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/orders/user/{{userId}}"
+          }
+        },
+        {
+          "name": "Track Delivery by Order ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/deliveries/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "List My Coupons",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/coupons/user/{{userId}}"
+          }
+        },
+        {
+          "name": "Recommendations for Animal (Inter-service)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/products/recommendations/1?targetAnimal=DOG"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Seller Flow (SELLER JWT)",
+      "item": [
+        {
+          "name": "Get My Shop",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{sellerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers/me"
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{sellerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Premium Dog Harness\",\n  \"description\": \"Comfortable adjustable harness\",\n  \"price\": 42.50,\n  \"imageUrl\": \"\",\n  \"targetAnimal\": \"DOG\",\n  \"stockQuantity\": 15,\n  \"lowStockThreshold\": 4,\n  \"sellerId\": {{sellerId}},\n  \"categoryId\": 2\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/products"
+          }
+        },
+        {
+          "name": "List Seller Sales",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{sellerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/orders/seller/{{sellerId}}"
+          }
+        },
+        {
+          "name": "List Stock Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{sellerToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers/{{sellerId}}/notifications"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Flow (ADMIN JWT)",
+      "item": [
+        {
+          "name": "List All Sellers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers"
+          }
+        },
+        {
+          "name": "Activate Seller Shop",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/sellers/{{sellerId}}/activate"
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hygiene\",\n  \"description\": \"Shampoos, brushes, and pet care\"\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/categories"
+          }
+        },
+        {
+          "name": "List All Coupons",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/marketplace/api/coupons"
+          }
+        },
+        {
+          "name": "Update Delivery Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPED\"\n}"
+            },
+            "url": "{{gatewayUrl}}/marketplace/api/deliveries/orders/{{orderId}}/status"
+          }
+        }
+      ]
+    }
+  ]
+}
