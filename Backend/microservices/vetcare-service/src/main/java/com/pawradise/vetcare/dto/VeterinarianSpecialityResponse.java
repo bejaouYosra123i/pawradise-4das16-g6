@@ -6,8 +6,8 @@ import com.pawradise.vetcare.entities.VeterinarianSpeciality;
 
 public record VeterinarianSpecialityResponse(
         @Schema(example = "1") Long id,
-        @Schema(example = "Clinique Les Berges") String name,
-        @Schema(example = "Small animal care") String description,
+        @Schema(example = "Surgery") String name,
+        @Schema(example = "Soft-tissue surgery") String description,
         VeterinarianResponse veterinarian,
         SpecialtyResponse specialty) {
 

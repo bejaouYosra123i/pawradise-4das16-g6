@@ -10,7 +10,7 @@ public record AppointmentResponse(
         @Schema(example = "1") Long id,
         @Schema(example = "2027-01-15T10:00:00") LocalDateTime dateTime,
         @Schema(example = "Annual check-up") String reason,
-        @Schema(example = "ACTIVE") AppointmentStatus status,
+        @Schema(example = "SCHEDULED") AppointmentStatus status,
         @Schema(example = "101") Long animalId,
         @Schema(example = "5") Long ownerId,
         @Schema(example = "7") Long rescueMissionId,

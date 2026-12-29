@@ -360,6 +360,7 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      TZ: "Africa/Tunis"
       SERVER_PORT: "8083"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://vetcare-db:5432/vetcare_db"
       SPRING_DATASOURCE_USERNAME: "vetcare"
