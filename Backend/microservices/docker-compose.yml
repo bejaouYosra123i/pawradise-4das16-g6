@@ -109,9 +109,9 @@ services:
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
-      timeout: 15s
-      retries: 10
-      start_period: 30s
+      timeout: 20s
+      retries: 15
+      start_period: 45s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -129,7 +129,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running"]
       interval: 10s
-      timeout: 10s
+      timeout: 15s
       retries: 15
       start_period: 60s
     restart: unless-stopped
@@ -148,6 +148,7 @@ services:
       - "--eureka.client.service-url.defaultZone=http://eureka-2:8762/eureka/"
       - "--eureka.instance.hostname=eureka-1"
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       LOGGING_FILE_NAME: /app/logs/eureka.log
     ports:
       - "8761:8761"
@@ -156,9 +157,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8761/"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -168,6 +169,9 @@ services:
     build:
       context: .
       dockerfile: eureka-server/Dockerfile
+    depends_on:
+      eureka-1:
+        condition: service_started
     command:
       - "--server.port=8762"
       - "--eureka.client.register-with-eureka=true"
@@ -175,6 +179,7 @@ services:
       - "--eureka.client.service-url.defaultZone=http://eureka-1:8761/eureka/"
       - "--eureka.instance.hostname=eureka-2"
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx160m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       LOGGING_FILE_NAME: /app/logs/eureka.log
     ports:
       - "8762:8762"
@@ -183,9 +188,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8762/"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -206,7 +211,10 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      marketplace-service:
+        condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8081"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
       SPRING_DATASOURCE_USERNAME: "lostfound"
@@ -225,6 +233,12 @@ services:
     volumes:
       - lost-and-found-service-logs:/app/logs
       - lost-and-found-service-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19081/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -236,7 +250,7 @@ services:
       dockerfile: lost-and-found-service/Dockerfile
     depends_on:
       lost-and-found-service:
-        condition: service_started
+        condition: service_healthy
       lostfound-postgres:
         condition: service_healthy
       rabbitmq:
@@ -248,6 +262,7 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8091"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://lostfound-postgres:5432/lostfound_db"
       SPRING_DATASOURCE_USERNAME: "lostfound"
@@ -266,6 +281,12 @@ services:
     volumes:
       - lost-and-found-service-2-logs:/app/logs
       - lost-and-found-service-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19081/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -286,7 +307,10 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      vetcare-service:
+        condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8085"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://adoption-db:5432/adoption_db"
       SPRING_DATASOURCE_USERNAME: "adoption"
@@ -302,6 +326,12 @@ services:
       LOGGING_FILE_NAME: "/app/logs/$${HOSTNAME}.log"
     volumes:
       - adoption-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -323,12 +353,14 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8082"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
       SPRING_DATASOURCE_USERNAME: "postgres"
       SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service"
+      EUREKA_INSTANCE_INSTANCE_ID: "animal-rescue-service:animal-rescue-service:8082"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
       KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
       KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
@@ -343,9 +375,60 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
+  animal-rescue-service-2:
+    image: animal-rescue-service:local
+    build:
+      context: .
+      dockerfile: animal-rescue-service/Dockerfile
+    depends_on:
+      animalrescue-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-1:
+        condition: service_healthy
+      eureka-2:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      animal-rescue-service:
+        condition: service_healthy
+      adoption-service:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      SPRING_PROFILES_ACTIVE: "instance2"
+      SERVER_PORT: "8092"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://animalrescue-postgres:5432/animalrescue_db"
+      SPRING_DATASOURCE_USERNAME: "postgres"
+      SPRING_DATASOURCE_PASSWORD: "${ANIMALRESCUE_DB_PASSWORD}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
+      EUREKA_INSTANCE_HOSTNAME: "animal-rescue-service-2"
+      EUREKA_INSTANCE_INSTANCE_ID: "animal-rescue-service:animal-rescue-service-2:8092"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/certs"
+      KEYCLOAK_ISSUER_URI: "http://localhost:8180/realms/pawradise"
+      KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/pawradise/protocol/openid-connect/token"
+      KEYCLOAK_ANIMAL_RESCUE_CLIENT_SECRET: "rescue-secret"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      SPRING_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      LOGGING_FILE_NAME: /app/logs/application.log
+    volumes:
+      - animal-rescue-service-2-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -366,7 +449,10 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      api-gateway:
+        condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       TZ: "Africa/Tunis"
       SERVER_PORT: "8083"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://vetcare-db:5432/vetcare_db"
@@ -383,6 +469,12 @@ services:
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - vetcare-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -403,7 +495,10 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      api-gateway:
+        condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8084"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://marketplace-db:5432/marketplace_db"
       SPRING_DATASOURCE_USERNAME: "marketplace"
@@ -424,9 +519,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -488,6 +583,7 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8094"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://marketplace-db:5432/marketplace_db"
       SPRING_DATASOURCE_USERNAME: "marketplace"
@@ -510,15 +606,14 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8094/actuator/health"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
 
   donation-service-2:
-    profiles: ["lb"]
     image: donation-service:local
     build:
       context: ./donation-service
@@ -561,6 +656,7 @@ services:
     image: quay.io/keycloak/keycloak:24.0
     command: ["start-dev", "--import-realm"]
     environment:
+      JAVA_OPTS_APPEND: "-XX:TieredStopAtLevel=1"
       KEYCLOAK_ADMIN: "admin"
       KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
       KC_HTTP_ENABLED: "true"
@@ -573,9 +669,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 120s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -593,6 +689,7 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       SERVER_PORT: "8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-1:8761/eureka/,http://eureka-2:8762/eureka/"
       EUREKA_INSTANCE_HOSTNAME: "api-gateway"
@@ -606,9 +703,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
       interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
     restart: unless-stopped
     networks:
       - pawradise-network
@@ -677,6 +774,7 @@ volumes:
   lost-and-found-service-uploads:
   adoption-service-logs:
   animal-rescue-service-logs:
+  animal-rescue-service-2-logs:
   vetcare-service-logs:
   marketplace-service-logs:
   marketplace-service-2-logs:
