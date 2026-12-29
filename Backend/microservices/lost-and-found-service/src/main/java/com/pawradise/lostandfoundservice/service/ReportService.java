@@ -106,7 +106,7 @@ public class ReportService {
                 .toList();
     }
 
-    /** PUT /api/reports/{id}/status  body {"status":"RECOVERED"} -> 200, 400, 404, 409 */
+    /** PUT /api/reports/{id}/status  body {"status":"CLOSED"} -> 200, 400, 404, 409 */
     @Transactional
     public Report updateStatus(Long id, String statusValue) {
         Report report = findById(id);
@@ -114,21 +114,13 @@ public class ReportService {
             throw new IllegalArgumentException("status is required");
         }
         CaseStatus newStatus = parseStatus(statusValue);
-        if (report.getStatus() == CaseStatus.CLOSED) {
-            throw new IllegalStateException("Report " + id + " is already CLOSED");
+        CaseAccess.manage(report);
+        if (newStatus != CaseStatus.CLOSED || report.getStatus() != CaseStatus.OPEN
+                || report.getAdoptionListingId() != null) {
+            throw new IllegalStateException("Only an open, unlisted case can be closed manually. Use the relevant business action.");
         }
-        if (newStatus == report.getStatus()) {
-            throw new IllegalStateException("Report " + id + " is already " + newStatus);
-        }
-        if (newStatus == CaseStatus.RECOVERED && report.getStatus() == CaseStatus.CLAIMED) {
-            throw new IllegalStateException("Use the handover endpoint to transition from CLAIMED to RECOVERED");
-        }
-        if (newStatus == CaseStatus.CLOSED || newStatus == CaseStatus.RECOVERED) {
-            report.close();               // sets closedAt
-            report.setStatus(newStatus);  // keep RECOVERED if that was asked
-        } else {
-            report.setStatus(newStatus);
-        }
+        report.close();
+        report.setClosureReason(com.pawradise.lostandfoundservice.enums.ClosureReason.MANUAL);
         return reports.save(report);
     }
 

@@ -39,11 +39,11 @@ const candidateSchema = z.object({
 type ListingForm = Omit<AnnonceInput, 'description'> & { description: string };
 
 const statusLabels: Record<StatutCandidature, string> = {
- EN_ATTENTE: 'En attente',
- EN_EXAMEN: 'En examen',
- APPROUVEE: 'Approuvée',
- REFUSEE: 'Refusée',
- ANNULEE: 'Annulée',
+ EN_ATTENTE: 'Pending',
+ EN_EXAMEN: 'In review',
+ APPROUVEE: 'Approved',
+ REFUSEE: 'Rejected',
+ ANNULEE: 'Cancelled',
 };
 
 const transitions: Record<StatutCandidature, StatutCandidature[]> = {
@@ -115,7 +115,7 @@ export default function AdoptionPage() {
    setFormOpen(false);
    setEditing(null);
    listingForm.reset();
-   setToast(editing ? 'Annonce mise à jour' : 'Annonce créée');
+   setToast(editing ? 'Listing updated' : 'Listing created');
   },
   onError: (e: Error) => setToast(e.message),
  });
@@ -130,7 +130,7 @@ export default function AdoptionPage() {
   onSuccess: () => {
    refresh();
    setConfirm(null);
-   setToast('Action effectuée');
+   setToast('Action completed');
   },
   onError: (e: Error) => setToast(e.message),
  });
@@ -142,7 +142,7 @@ export default function AdoptionPage() {
    refresh();
    setCandidateFor(null);
    candidateForm.reset({ idCandidat: getUsername(), message: '' });
-   setToast('Candidature envoyée');
+   setToast('Application sent');
   },
   onError: (e: Error) => setToast(e.message),
  });
@@ -152,7 +152,7 @@ export default function AdoptionPage() {
    adoptionApi.changeCandidateStatus(v.id, v.status),
   onSuccess: () => {
    refresh();
-   setToast('Statut mis à jour');
+   setToast('Status updated');
   },
   onError: (e: Error) => setToast(e.message),
  });
@@ -162,7 +162,7 @@ export default function AdoptionPage() {
   onSuccess: () => {
    refresh();
    setConfirm(null);
-   setToast('Candidature supprimée');
+   setToast('Application deleted');
   },
   onError: (e: Error) => setToast(e.message),
  });
@@ -212,7 +212,7 @@ export default function AdoptionPage() {
      <div>
       <strong>{isAdmin ? "Console d'administration" : 'Espace utilisateur'}</strong>
       <div className="role-sub">
-       Connecté en tant que <strong>{name || 'invité'}</strong>
+       Signed in as <strong>{name || 'guest'}</strong>
       </div>
      </div>
     </div>
@@ -222,42 +222,42 @@ export default function AdoptionPage() {
    {/* Header */}
    <header className="adoption-header">
     <div>
-     <h1>{isAdmin ? 'Administration — Annonces' : 'Adoption'}</h1>
+     <h1>{isAdmin ? 'Administration - Listings' : 'Adoption'}</h1>
      <p>
       {isAdmin
-       ? 'Créez, modifiez, fermez ou supprimez les annonces.'
-       : 'Parcourez les annonces et postulez.'}
+       ? 'Create, edit, close or delete listings.'
+       : 'Browse available listings and apply.'}
      </p>
     </div>
     <div className="adoption-actions">
      {isAdmin ? (
       <>
        <button className="btn secondary-pill" onClick={() => { setFilter('all'); setPage(1); }}>
-        Toutes
+        All
        </button>
        <button className="btn primary" onClick={openCreate}>
-        + Nouvelle annonce
+        + New listing
        </button>
       </>
      ) : (
       <button className="btn secondary-pill" onClick={() => { setFilter('yes'); setPage(1); }}>
-       Voir les annonces disponibles
+       Browse available
       </button>
      )}
     </div>
    </header>
 
-   {/* Filtres */}
+   {/* Filters */}
    <div className="adoption-filter-card">
     <div className="adoption-tabs">
      <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setPage(1); }}>
-      Toutes <span className="count">{rows.length}</span>
+      All <span className="count">{rows.length}</span>
      </button>
      <button className={filter === 'yes' ? 'active' : ''} onClick={() => { setFilter('yes'); setPage(1); }}>
-      Disponibles
+      Available
      </button>
      <button className={filter === 'no' ? 'active' : ''} onClick={() => { setFilter('no'); setPage(1); }}>
-      Fermées
+      Closed
      </button>
     </div>
 
@@ -267,10 +267,10 @@ export default function AdoptionPage() {
       <input
        value={search}
        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-       placeholder="Rechercher par animal, refuge ou description…"
+       placeholder="Search by animal, shelter or description..."
       />
      </div>
-     <span className="muted">Affichage {shown.length} sur {filtered.length}</span>
+     <span className="muted">Showing {shown.length} of {filtered.length}</span>
     </div>
    </div>
 
@@ -279,18 +279,18 @@ export default function AdoptionPage() {
     error={list.error instanceof Error ? list.error.message : undefined}
     empty={!list.isLoading && !list.isError && !filtered.length}
     onRetry={() => void list.refetch()}
-    emptyTitle="Aucune annonce"
-    emptyText="Créez une annonce ou modifiez les filtres."
+    emptyTitle="No listings"
+    emptyText="Create a listing or adjust your filters."
    />
 
-   {/* Grille */}
+   {/* Grid */}
    {!list.isLoading && !list.isError && (
     <div className="adoption-grid">
      {shown.map((a) => (
       <article className="adoption-card v2" key={a.id}>
        <div className="card-banner">
         <span className={`banner-badge ${a.disponible ? 'open' : 'closed'}`}>
-         {a.disponible ? 'DISPONIBLE' : 'FERMÉE'}
+         {a.disponible ? 'AVAILABLE' : 'CLOSED'}
         </span>
         <span className="banner-emoji" aria-hidden="true">
          {/cat|chat/i.test((a.description || '') + (a.idAnimal || '')) ? '🐱' : '🐶'}
@@ -323,16 +323,16 @@ export default function AdoptionPage() {
 
         <div className="card-footer">
          <span className={`status-chip ${a.disponible ? 'open' : 'closed'}`}>
-          {a.disponible ? 'Ouverte' : 'Fermée'}
+          {a.disponible ? 'Open' : 'Closed'}
          </span>
          <button className="btn outline-pill" onClick={() => setDetailId(a.id)}>
-          Voir détails →
+          View details →
          </button>
         </div>
 
         {isAdmin ? (
          <details className="manage">
-          <summary>Gérer</summary>
+          <summary>Manage</summary>
           <div className="card-actions">
            <button onClick={() => beginEdit(a)}>Modifier</button>
            <button onClick={() => listingAction.mutate({ id: a.id, action: a.disponible ? 'close' : 'publish' })}>
@@ -364,19 +364,19 @@ export default function AdoptionPage() {
      title={editing ? "Modifier l'annonce" : 'Nouvelle annonce'}
      onClose={() => { setEditing(null); setFormOpen(false); listingForm.reset(); }}
     >
-     <p className="modal-hint">Les champs marqués sont obligatoires.</p>
+     <p className="modal-hint">Marked fields are required.</p>
      <form className="listing-form" onSubmit={listingForm.handleSubmit((d) => listingMutation.mutate(d))}>
       <div className="form-grid">
        <Field label="Animal" error={listingForm.formState.errors.idAnimal?.message}>
-        <input {...listingForm.register('idAnimal')} placeholder="Ex. Chiot-001, LF-12…" />
+        <input {...listingForm.register('idAnimal')} placeholder="e.g. Puppy-001, LF-12..." />
        </Field>
-       <Field label="Refuge" error={listingForm.formState.errors.idRefuge?.message}>
-        <input {...listingForm.register('idRefuge')} placeholder="Ex. R1, LOST-FOUND…" />
+       <Field label="Shelter" error={listingForm.formState.errors.idRefuge?.message}>
+        <input {...listingForm.register('idRefuge')} placeholder="e.g. R1, LOST-FOUND..." />
        </Field>
       </div>
 
       <Field label="Description" error={listingForm.formState.errors.description?.message}>
-       <textarea rows={4} maxLength={2000} placeholder="Décris l’animal, son état, son caractère…" {...listingForm.register('description')} />
+       <textarea rows={4} maxLength={2000} placeholder="Describe the animal, condition, temperament..." {...listingForm.register('description')} />
       </Field>
 
       <label className="check-field">
@@ -400,31 +400,31 @@ export default function AdoptionPage() {
     </Modal>
    )}
 
-   {/* Modale candidature */}
+   {/* Application modal */}
    {candidateFor !== null && (
-    <Modal title="Postuler à cette annonce" onClose={() => setCandidateFor(null)}>
+    <Modal title="Apply for this listing" onClose={() => setCandidateFor(null)}>
      <form onSubmit={candidateForm.handleSubmit((d) => candidateMutation.mutate({ id: candidateFor, data: d }))}>
-      <Field label="Candidat" error={candidateForm.formState.errors.idCandidat?.message}>
-       <input {...candidateForm.register('idCandidat')} placeholder="Votre identifiant" />
+      <Field label="Applicant" error={candidateForm.formState.errors.idCandidat?.message}>
+       <input {...candidateForm.register('idCandidat')} placeholder="Your identifier" />
       </Field>
       <Field label="Message" error={candidateForm.formState.errors.message?.message}>
-       <textarea rows={4} placeholder="Expliquez votre motivation…" {...candidateForm.register('message')} />
+       <textarea rows={4} placeholder="Explain your motivation..." {...candidateForm.register('message')} />
       </Field>
       <div className="modal-actions">
-       <button type="button" className="btn outline-pill" onClick={() => setCandidateFor(null)}>Annuler</button>
+       <button type="button" className="btn outline-pill" onClick={() => setCandidateFor(null)}>Cancel</button>
        <button className="btn primary" disabled={candidateMutation.isPending}>
-        {candidateMutation.isPending ? 'Envoi…' : 'Envoyer'}
+        {candidateMutation.isPending ? 'Sending...' : 'Send'}
        </button>
       </div>
      </form>
     </Modal>
    )}
 
-   {/* Modale détails */}
+   {/* Details modal */}
    {detailId !== null && (
-    <Modal title="Détails de l'annonce" wide onClose={() => setDetailId(null)}>
+    <Modal title="Listing details" wide onClose={() => setDetailId(null)}>
      {detail.isLoading ? (
-      <p>Chargement…</p>
+      <p>Loading...</p>
      ) : detail.isError ? (
       <DataState loading={false} error={(detail.error as Error).message} empty={false} onRetry={() => void detail.refetch()} />
      ) : (
@@ -432,19 +432,19 @@ export default function AdoptionPage() {
        <>
         <span className="eyebrow">#{detail.data.id}</span>
         <h2>{detail.data.idAnimal}</h2>
-        <p>Refuge : {detail.data.idRefuge}</p>
-        <p>{detail.data.description || 'Aucune description'}</p>
+        <p>Shelter: {detail.data.idRefuge}</p>
+        <p>{detail.data.description || 'No description'}</p>
         <StatusBadge available={detail.data.disponible} />
         <p>
-         Date :{' '}
+         Date:{' '}
          {detail.data.dateAnnonce
-          ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(detail.data.dateAnnonce))
+          ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(detail.data.dateAnnonce))
           : '—'}{' '}
-         · {detail.data.nombreCandidatures} candidature(s)
+         · {detail.data.nombreCandidatures} application(s)
         </p>
-        <p>Origine : {detail.data.origine}</p>
-        <p><strong>Mission de sauvetage :</strong> {detail.data.statutMission}</p>
-        <h3>Clearance Vétérinaire</h3>
+        <p>Origin: {detail.data.origine}</p>
+        <p><strong>Rescue mission:</strong> {detail.data.statutMission}</p>
+        <h3>Veterinary Clearance</h3>
         {clearance.isLoading ? (
          <p>Chargement…</p>
         ) : clearance.isError ? (

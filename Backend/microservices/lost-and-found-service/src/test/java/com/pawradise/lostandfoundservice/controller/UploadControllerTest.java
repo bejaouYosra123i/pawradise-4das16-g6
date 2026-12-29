@@ -48,6 +48,17 @@ class UploadControllerTest {
     }
 
     @Test
+    void multipartUploadRequiresUserRole() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "pet.png", "image/png", new byte[]{1, 2});
+        var upload = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/uploads");
+        mockMvc.perform(upload.file(file)).andExpect(status().isUnauthorized());
+        mockMvc.perform(upload.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .jwt().authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.url").isString());
+    }
+
+    @Test
     void validImageReturns200WithContentTypeAndCacheControl() throws Exception {
         byte[] bytes = new byte[] {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
         Files.write(uploadDir.resolve("0123456789abcdef0123456789abcdef.png"), bytes);

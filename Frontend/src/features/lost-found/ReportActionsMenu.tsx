@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Popover } from '../../components/Overlay';
-import { isAdmin } from '../../auth/keycloak';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
+import type { Report } from '../../api/lostFound';
 import { en } from '../../i18n/en';
 
-export default function ReportActionsMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+export default function ReportActionsMenu({ report, onEdit, onDelete }: { report: Report; onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null), content = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) content.current?.querySelector('button')?.focus(); }, [open]);
+  const user = useCurrentUser();
+  const canEdit = !['CLOSED', 'RECOVERED'].includes(report.status) &&
+    (user.staff || (!!user.userId && user.userId === report.reporterId));
+  if (!canEdit && !user.staff) return null;
   function run(action: () => void) { trigger.current?.focus(); setOpen(false); action(); }
   return <div className="compact-menu" onClick={e => e.stopPropagation()}>
     <button type="button" ref={trigger} className="card-menu-trigger" aria-label={en.common.more} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>···</button>
@@ -19,8 +24,8 @@ export default function ReportActionsMenu({ onEdit, onDelete }: { onEdit: () => 
         }
         if (e.key === 'Tab') { setOpen(false); trigger.current?.focus(); }
       }}>
-        <button type="button" role="menuitem" onClick={() => run(onEdit)}>{en.lost.edit}</button>
-        {isAdmin() && <button type="button" role="menuitem" onClick={() => run(onDelete)}>{en.lost.delete}</button>}
+        {canEdit && <button type="button" role="menuitem" onClick={() => run(onEdit)}>{en.lost.edit}</button>}
+        {user.staff && <button type="button" role="menuitem" onClick={() => run(onDelete)}>{en.lost.delete}</button>}
       </div>
     </Popover>}
   </div>;

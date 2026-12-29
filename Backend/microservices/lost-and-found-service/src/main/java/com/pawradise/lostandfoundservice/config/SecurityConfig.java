@@ -53,7 +53,13 @@ public class SecurityConfig {
                                     context.getRequest().getLocalPort() == environment.getProperty(
                                             "local.management.port", Integer.class, -1)))
                         .requestMatchers("/actuator/**").denyAll()
-                        // Only administrators may delete lost/found reports
+                        // Decisions affecting another user or a downstream staff operation.
+                        .requestMatchers(HttpMethod.POST, "/api/claims/*/verify",
+                                "/api/found-reports/*/transfer-to-adoption").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/claims/*/accept", "/api/claims/*/reject",
+                                "/api/matches/*/confirm", "/api/matches/*/reject", "/api/reports/*/handover")
+                            .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/matches/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/lost-reports/**", "/api/found-reports/**")
                             .hasRole("ADMIN")
                         .anyRequest().hasAnyRole("USER", "ADMIN"))

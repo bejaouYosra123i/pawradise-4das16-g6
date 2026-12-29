@@ -25,6 +25,7 @@ public class LostReportService {
 
     @Transactional
     public LostReport create(LostReport report) {
+        CaseAccess.initialize(report);
         validate(report);
         report.setId(null);        // never trust an id sent by the client on creation
         report.setStatus(null);    // always starts OPEN (see Report.onCreate)
@@ -55,6 +56,7 @@ public class LostReportService {
     @Transactional
     public LostReport update(Long id, LostReport data) {
         LostReport existing = findById(id);
+        CaseAccess.manage(existing);
         validate(data);
         existing.setPetName(data.getPetName());
         existing.setLostDate(data.getLostDate());
@@ -68,8 +70,7 @@ public class LostReportService {
         existing.setCity(data.getCity());
         existing.setLatitude(data.getLatitude());
         existing.setLongitude(data.getLongitude());
-        boolean animalIdChanged = data.getAnimalId() != null
-                && !data.getAnimalId().equals(existing.getAnimalId());
+        boolean animalIdChanged = !java.util.Objects.equals(data.getAnimalId(), existing.getAnimalId());
         existing.setAnimalId(data.getAnimalId());
         LostReport saved = repository.save(existing);
         if (animalIdChanged) {
