@@ -38,11 +38,8 @@ jobs:
         run: mvn -B -f Backend/microservices/marketplace-service/pom.xml test -Dtest=MarketplaceSecurityTest,GlobalExceptionHandlerTest
 
   donation-service:
-    name: Donation Service (Shared Node.js Unit Tests)
+    name: Donation Service (Tests & Docker image)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Backend/microservices/donation-service
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,9 +48,14 @@ jobs:
           cache: npm
           cache-dependency-path: Backend/microservices/donation-service/package-lock.json
       - name: Install dependencies
+        working-directory: Backend/microservices/donation-service
         run: npm ci
       - name: Run unit tests
+        working-directory: Backend/microservices/donation-service
         run: npm test
+      - name: Build Docker image
+        working-directory: Backend/microservices/donation-service
+        run: docker build -t donation-service:ci .
 
   vetcare-service:
     name: VetCare Service (Tests & Docker image)

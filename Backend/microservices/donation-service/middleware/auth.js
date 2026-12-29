@@ -2,7 +2,7 @@
 const { createRemoteJWKSet, jwtVerify } = require('jose');
 const requestContext = require('../utils/requestContext');
 
-const PUBLIC_PATHS = new Set(['/health', '/v3/api-docs']);
+const PUBLIC_PATHS = new Set(['/health', '/metrics', '/v3/api-docs']);
 
 // Appels internes d'autres microservices, sans jeton, sur le réseau Docker.
 // Depuis l'extérieur, la Gateway exige toujours un jeton.

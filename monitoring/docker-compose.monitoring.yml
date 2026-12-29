@@ -12,6 +12,7 @@ services:
     restart: unless-stopped
     networks:
       - monitoring
+      - pawradise-network
 
   grafana:
     image: grafana/grafana:11.2.2
@@ -37,3 +38,5 @@ volumes:
 networks:
   monitoring:
     driver: bridge
+  pawradise-network:
+    external: true
