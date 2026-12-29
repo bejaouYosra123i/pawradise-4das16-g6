@@ -35,6 +35,7 @@ public class SecurityConfig {
                         // Consultation des annonces : accessible aux utilisateurs authentifiés
                         .requestMatchers(HttpMethod.GET, "/api/annonces/**", "/api/candidatures/**")
                         .hasAnyRole("USER", "ADOPTION_SERVICE", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/annonces/*/candidatures").hasAnyRole("USER", "ADOPTION_SERVICE", "ADMIN")
                         // Création/modification d'annonces : réservé au service Adoption ou admin
                         .requestMatchers(HttpMethod.POST, "/api/annonces/**")
                         .hasAnyRole("ADOPTION_SERVICE", "ADMIN")
@@ -45,7 +46,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/annonces/**")
                         .hasAnyRole("ADOPTION_SERVICE", "ADMIN")
                         // Candidatures : un utilisateur peut postuler, seul l'admin/service peut changer le statut
-                        .requestMatchers(HttpMethod.POST, "/api/annonces/*/candidatures").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/candidatures").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/candidatures/*/statut").hasAnyRole("ADOPTION_SERVICE", "ADMIN")
                         .requestMatchers("/api/**").authenticated()

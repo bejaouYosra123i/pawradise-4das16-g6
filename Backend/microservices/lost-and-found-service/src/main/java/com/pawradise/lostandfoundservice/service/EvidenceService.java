@@ -31,6 +31,8 @@ public class EvidenceService {
     public Evidence addToSighting(Long sightingId, Evidence data) {
         Sighting sighting = sightings.findById(sightingId)
                 .orElseThrow(() -> new NotFoundException("Sighting " + sightingId + " not found"));
+        CaseAccess.owner(sighting.getObserverId());
+        CaseAccess.active(sighting.getReport());
         validate(data);
         data.setId(null);
         sighting.addEvidence(data);
@@ -51,6 +53,8 @@ public class EvidenceService {
     public Evidence addToClaim(Long claimId, Evidence data) {
         OwnershipClaim claim = claims.findById(claimId)
                 .orElseThrow(() -> new NotFoundException("Claim " + claimId + " not found"));
+        CaseAccess.owner(claim.getClaimantId());
+        CaseAccess.active(claim.getReport());
         claim.requirePending(); // no new proof once the claim is decided
         validate(data);
         data.setId(null);
@@ -60,9 +64,9 @@ public class EvidenceService {
 
     @Transactional(readOnly = true)
     public List<Evidence> findByClaim(Long claimId) {
-        if (!claims.existsById(claimId)) {
-            throw new NotFoundException("Claim " + claimId + " not found");
-        }
+        var claim = claims.findById(claimId)
+                .orElseThrow(() -> new NotFoundException("Claim " + claimId + " not found"));
+        CaseAccess.owner(claim.getClaimantId());
         return evidences.findByClaim_Id(claimId);
     }
 
@@ -70,13 +74,26 @@ public class EvidenceService {
 
     @Transactional(readOnly = true)
     public Evidence findById(Long id) {
-        return evidences.findById(id)
+        Evidence item = evidences.findById(id)
                 .orElseThrow(() -> new NotFoundException("Evidence " + id + " not found"));
+        if (item.getClaim() != null) CaseAccess.owner(item.getClaim().getClaimantId());
+        return item;
+    }
+
+    private void requireEditable(Evidence item) {
+        if (item.getClaim() != null) {
+            item.getClaim().requirePending();
+            CaseAccess.active(item.getClaim().getReport());
+        } else {
+            CaseAccess.owner(item.getSighting().getObserverId());
+            CaseAccess.active(item.getSighting().getReport());
+        }
     }
 
     @Transactional
     public Evidence update(Long id, Evidence data) {
         Evidence existing = findById(id);
+        requireEditable(existing);
         validate(data);
         existing.setType(data.getType());
         existing.setFileUrl(data.getFileUrl());
@@ -87,6 +104,7 @@ public class EvidenceService {
     @Transactional
     public void delete(Long id) {
         Evidence evidence = findById(id);
+        requireEditable(evidence);
         OwnershipClaim claim = evidence.getClaim();
         if (claim != null) {
             if (claim.getEvidences().size() <= 1) {

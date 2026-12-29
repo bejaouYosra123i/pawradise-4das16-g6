@@ -91,6 +91,9 @@ public class AdoptionTransferService {
         CreateAnnonceRequest request = new CreateAnnonceRequest(idAnimal, shelterId, description, true);
 
         AnnonceAdoptionDto annonce = adoptionClient.createAnnonce(request);
+        if (annonce == null || annonce.id() == null) {
+            throw new com.pawradise.lostandfoundservice.exception.ServiceUnavailableException("Adoption did not confirm listing creation");
+        }
 
         report.setAdoptionListingId(annonce.id());
         foundReports.save(report);

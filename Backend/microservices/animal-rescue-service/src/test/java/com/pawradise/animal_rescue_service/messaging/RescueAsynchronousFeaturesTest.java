@@ -145,6 +145,40 @@ class RescueAsynchronousFeaturesTest {
     // --- ASYNCHRONE 3 : Consommateur RescueReferralRequested ---
 
     @Test
+    void hotzoneBindingAndConversionUseTheLostFoundContract() {
+        var config = new RabbitMQConfig();
+        var binding = config.hotzoneBinding(config.hotzoneQueue(), config.pawradiseExchange());
+        assertEquals("lostfound.lostpet.hotzone", binding.getRoutingKey());
+        assertEquals("pawradise.events", binding.getExchange());
+        assertEquals(RabbitMQConfig.HOTZONE_QUEUE, binding.getDestination());
+        var props = new MessageProperties();
+        props.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        props.setHeader("__TypeId__", "com.pawradise.lostandfoundservice.event.HotzoneAlertEvent");
+        props.setInferredArgumentType(com.pawradise.animal_rescue_service.messaging.event.HotzoneAlertEvent.class);
+        String json = """
+                {"lostReportId":42,"animalType":"Dog","centroidLatitude":36.8,"centroidLongitude":10.1,
+                 "radiusKm":1.1,"sightingsCount":3,"medicalPriority":true,"lastSeenAt":"2026-12-01T10:00:00"}
+                """;
+        var event = config.messageConverter().fromMessage(new Message(json.getBytes(StandardCharsets.UTF_8), props));
+        assertEquals(42L, assertInstanceOf(com.pawradise.animal_rescue_service.messaging.event.HotzoneAlertEvent.class,
+                event).lostReportId());
+    }
+
+    @Test
+    void hotzoneCreatesOnePendingRequestOnReplay() {
+        List<RescueRequest> requests = new ArrayList<>();
+        var service = createAsyncService(requests, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        var alert = new com.pawradise.animal_rescue_service.messaging.event.HotzoneAlertEvent(
+                44L, "Milo", "Cat", null, null, null, null, null, 36.8, 10.1,
+                2.0, 3, LocalDateTime.now().minusHours(1), LocalDateTime.now(), true, null, "owner");
+        service.handleHotzone(alert);
+        service.handleHotzone(alert);
+        assertEquals(1, requests.size());
+        assertEquals(44L, requests.get(0).getSourceReportId());
+        assertEquals(RequestStatus.PENDING, requests.get(0).getStatus());
+    }
+
+    @Test
     void handleRescueReferralRequested_escalatesCriticalAndDiscardsDuplicates() {
         List<RescueRequest> requests = new ArrayList<>();
         List<RescueMission> missions = new ArrayList<>();
@@ -154,7 +188,7 @@ class RescueAsynchronousFeaturesTest {
                 requests, missions, new ArrayList<>(), processed);
 
         RescueReferralRequestedEvent criticalEvent = new RescueReferralRequestedEvent(
-                300L, "dog", "Labrador", "Beige",
+                300L, 99L, "dog", "Labrador", "Beige",
                 "Chien victime d'accident de voiture avec saignement", null,
                 "Ariana", "Rue Ibn Khaldoun, Ariana", "Hiba", "20111222", true, LocalDateTime.now()
         );
@@ -165,13 +199,14 @@ class RescueAsynchronousFeaturesTest {
         assertEquals(UrgencyLevel.CRITICAL, requests.get(0).getUrgencyLevel());
         assertEquals(RequestStatus.MISSION_CREATED, requests.get(0).getStatus());
         assertEquals(300L, requests.get(0).getSourceReportId());
+        assertEquals(99L, requests.get(0).getAnimalId());
         assertEquals(1, missions.size());
         assertEquals(MissionStatus.PROPOSED, missions.get(0).getStatus());
         assertEquals("AUTO-LF-300", missions.get(0).getMissionCode());
 
         // Nouveau signalement dans la meme zone pour le meme type d'animal -> classe en DISCARDED
         RescueReferralRequestedEvent duplicateZoneEvent = new RescueReferralRequestedEvent(
-                301L, "dog", null, null,
+                301L, null, "dog", null, null,
                 "Chien blessé près de la rue Ibn Khaldoun", null,
                 "Ariana", "Rue Ibn Khaldoun, Ariana", "Sami", null, true, LocalDateTime.now()
         );

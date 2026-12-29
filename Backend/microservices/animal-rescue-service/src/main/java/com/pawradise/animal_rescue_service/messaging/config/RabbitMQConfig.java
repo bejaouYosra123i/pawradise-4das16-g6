@@ -92,6 +92,18 @@ public class RabbitMQConfig {
                 .with(ROUTING_KEY_RESCUE_REFERRAL_REQUESTED);
     }
 
+    public static final String HOTZONE_QUEUE = "animal-rescue.lostpet-hotzone";
+
+    @Bean
+    public Queue hotzoneQueue() {
+        return QueueBuilder.durable(HOTZONE_QUEUE).build();
+    }
+
+    @Bean
+    public Binding hotzoneBinding(Queue hotzoneQueue, TopicExchange pawradiseExchange) {
+        return BindingBuilder.bind(hotzoneQueue).to(pawradiseExchange).with("lostfound.lostpet.hotzone");
+    }
+
     @Bean
     public MessageConverter messageConverter() {
         DefaultJacksonJavaTypeMapper typeMapper = new DefaultJacksonJavaTypeMapper();

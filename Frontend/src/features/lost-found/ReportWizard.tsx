@@ -56,6 +56,7 @@ export default function ReportWizard({ kind, report, pending, onSubmit }: { kind
     setStep(s => Math.min(4, s + 1));
   }
   function submit() {
+    if (!user.userId) { setError('Please sign in to submit a report.'); return; }
     const finalBreed = draft.breed === 'Other (type it)' ? draft.customBreed.trim() : (draft.breed === 'Mixed / Unknown' ? 'Mixed / Unknown' : draft.breed);
     const common = { reporterId: user.userId, animalType: draft.animalType, breed: finalBreed || null, color: draft.color || null, size: draft.size || null, city: draft.city, latitude: draft.latitude, longitude: draft.longitude, photoUrl: draft.photoUrl || null, distinctiveMarks: draft.distinctiveMarks || null, description: [draft.description, draft.injured && kind === 'FOUND' ? draft.injuryDescription : ''].filter(Boolean).join('\n\n') || null };
     if (kind === 'LOST') onSubmit({ ...common, animalId: draft.animalId ? Number(draft.animalId) : null, petName: draft.petName.trim() || null, lostDate: draft.eventDate, medicalPriority: draft.injured, medicalAlert: draft.injured ? (draft.injuryDescription || null) : null } as LostInput);

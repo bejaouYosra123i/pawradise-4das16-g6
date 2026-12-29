@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record RescueReferralRequestedEvent(
         Long reportId,
+        Long animalId,
         String animalType,
         String breed,
         String color,
