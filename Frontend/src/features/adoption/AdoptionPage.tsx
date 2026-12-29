@@ -20,7 +20,6 @@ import {
  StatusBadge,
  Toast,
 } from '../../components/ui';
-import { en } from '../../i18n/en';
 import { useAuth } from '../../auth/AuthProvider';
 import { getUsername } from '../../auth/keycloak';
 import './adoption.css';
