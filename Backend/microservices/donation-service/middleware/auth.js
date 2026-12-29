@@ -41,7 +41,7 @@ function createAuth({ issuer, keys }) {
     const roles = payload.realm_access?.roles ?? [];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
     const userWrite = req.method === 'POST' && USER_WRITES.test(path) && roles.includes('USER');
-    if (!isRead && !userWrite && !roles.includes('ADMIN')) {
+    if (!isRead && !userWrite && !roles.includes('ADMIN') && !roles.includes('DONATION_ADMIN')) {
       return res.status(403).json({ message: 'Votre rôle ne permet pas cette action' });
     }
 

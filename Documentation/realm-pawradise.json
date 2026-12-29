@@ -12,6 +12,7 @@
       { "name": "ADMIN", "description": "Administrateur" },
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
       { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },
+      { "name": "DONATION_ADMIN" },
       { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" }
     ]
   },
