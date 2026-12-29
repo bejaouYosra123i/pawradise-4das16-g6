@@ -5,6 +5,7 @@ import com.pawradise.animal_rescue_service.dto.ResourceRequirementResponseDTO;
 import com.pawradise.animal_rescue_service.enums.ResourceStatus;
 import com.pawradise.animal_rescue_service.service.ResourceRequirementService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class ResourceRequirementController {
     private final ResourceRequirementService service;
 
     @PostMapping
+    @Operation(summary = "Créer un besoin en ressource", description = "Ajoute un besoin matériel local rattaché à une mission.")
     @ApiResponse(responseCode = "201", description = "Besoin en ressource créé")
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Mission introuvable")
@@ -33,6 +35,7 @@ public class ResourceRequirementController {
     }
 
     @GetMapping
+    @Operation(summary = "Lister les besoins en ressources", description = "Filtre optionnel par statut ou par identifiant de mission.")
     @ApiResponse(responseCode = "200", description = "Besoins en ressources trouvés")
     public List<ResourceRequirementResponseDTO> list(
             @RequestParam(required = false) ResourceStatus status,
@@ -41,6 +44,7 @@ public class ResourceRequirementController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Consulter un besoin en ressource par ID")
     @ApiResponse(responseCode = "200", description = "Besoin en ressource trouvé")
     @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
     public ResourceRequirementResponseDTO get(@PathVariable Long id) {
@@ -48,6 +52,7 @@ public class ResourceRequirementController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Mettre à jour un besoin en ressource")
     @ApiResponse(responseCode = "200", description = "Besoin en ressource mis à jour")
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
@@ -59,6 +64,7 @@ public class ResourceRequirementController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Supprimer un besoin en ressource")
     @ApiResponse(responseCode = "204", description = "Besoin en ressource supprimé")
     @ApiResponse(responseCode = "404", description = "Besoin en ressource introuvable")
     public void delete(@PathVariable Long id) {

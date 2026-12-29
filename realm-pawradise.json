@@ -15,6 +15,7 @@
       { "name": "ADMIN", "description": "Administrateur" },
       { "name": "ADOPTION_SERVICE", "description": "Service Adoption" },
       { "name": "RESCUE_SERVICE", "description": "Service Animal-Rescue" },
+      { "name": "DONATION_ADMIN" },
       { "name": "DONATION_SERVICE", "description": "Service Donation & Resources" },
       { "name": "LOSTFOUND_SERVICE", "description": "Service Lost-and-Found" }
     ]
@@ -75,6 +76,22 @@
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "admin" }],
       "realmRoles": ["ADMIN", "USER"]
+    },
+    {
+      "username": "rescueuser",
+      "firstName": "Rescue",
+      "lastName": "Team",
+      "enabled": true,
+      "email": "rescue@test.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "rescue" }],
+      "realmRoles": ["RESCUE_SERVICE", "USER"]
+    },
+    {
+      "username": "service-account-animal-rescue-service",
+      "enabled": true,
+      "serviceAccountClientId": "animal-rescue-service",
+      "realmRoles": ["RESCUE_SERVICE"]
     }
   ]
 }

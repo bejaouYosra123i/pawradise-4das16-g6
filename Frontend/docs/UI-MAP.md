@@ -20,8 +20,21 @@ Enums source: CaseStatus `OPEN, MATCHED, CLAIMED, RECOVERED, CLOSED`; ClaimStatu
 
 | Module | Statut |
 |---|---|
-| Sauvetage animalier | À cartographier avant implémentation |
+| Sauvetage animalier | Écrans demandes, missions, équipes et besoins en ressources livrés dans `src/features/animal-rescue/AnimalRescuePage.tsx` |
 | VetCare | À cartographier avant implémentation |
 | Boutique | À cartographier avant implémentation |
 | Dons & ressources | À cartographier avant implémentation |
 | Adoption | Écrans existants: catalogue, annonce, candidature et clearance; couverture des groupes à compléter dans l’étape de polish |
+
+### Sauvetage animalier
+
+| Fonctionnalité / contrôleur | Endpoints | Écran / actions |
+|---|---|---|
+| Demandes (`RescueRequestController`) | GET/POST `/api/rescue/requests`, GET/PUT/DELETE `/{id}` | Onglet Demandes, filtre par statut, formulaire public de signalement et édition/suppression réservées à l’équipe |
+| Missions (`RescueMissionController`) | GET/POST `/api/rescue/missions`, GET/PUT/DELETE `/{id}` | Missions visibles publiquement; création à partir d’une demande en attente; édition et suppression par l’équipe |
+| Affectation et cycle de vie | `/{id}/assign-team/{teamId}`, `/{id}/smart-assign`, `/dispatch`, `/start`, `/complete` | Affectation manuelle/automatique, déploiement, démarrage et clôture avec résultat |
+| Ressources (`ResourceRequirementController`) | GET/POST/PUT/DELETE `/api/rescue/resources` | Onglet Ressources et rattachement d’un besoin à une mission |
+| Équipes (`RescueTeamController`) | GET/POST/PUT/DELETE `/api/rescue/teams` | Onglet Équipes, CRUD et visibilité du type/disponibilité |
+| Logistique interservices | `/{id}/request-resources`, `/procure-resources`, `/sync-resources` | Demande auprès de Donation, approvisionnement hybride Marketplace/Donation et synchronisation |
+
+Les contrôles UI suivent les règles de `SecurityConfig`: consultation des missions publique, création d’une demande avec `USER`, `RESCUE_SERVICE` ou `ADMIN`, et gestion réservée à `RESCUE_SERVICE`/`ADMIN`. Les contrôles côté interface ne remplacent pas l’autorisation appliquée par le backend.

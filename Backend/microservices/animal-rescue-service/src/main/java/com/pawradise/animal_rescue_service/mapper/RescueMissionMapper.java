@@ -11,14 +11,14 @@ public class RescueMissionMapper {
 
     public RescueMission toEntity(RescueMissionCreateDTO dto, RescueRequest request) {
         RescueMission mission = new RescueMission();
-        mission.setMissionCode(dto.missionCode());
+        mission.setMissionCode(dto.missionCode().trim());
         mission.setAnimalCondition(dto.animalCondition());
         mission.setRequest(request);
         return mission;
     }
 
     public void updateEntity(RescueMission mission, RescueMissionCreateDTO dto) {
-        mission.setMissionCode(dto.missionCode());
+        mission.setMissionCode(dto.missionCode().trim());
         mission.setAnimalCondition(dto.animalCondition());
     }
 

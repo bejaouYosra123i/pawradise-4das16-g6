@@ -63,7 +63,7 @@ export default function DonationsPage() {
   const [requesting, setRequesting] = useState(false);
   const [decision, setDecision] = useState<{ request: ResourceRequest; status: 'APPROVED' | 'REJECTED' } | null>(null);
   const [message, setMessage] = useState('');
-  const isAdmin = auth.hasRole('ADMIN');
+  const isAdmin = auth.hasRole('ADMIN', 'DONATION_ADMIN');
   const canPost = auth.authenticated && (isAdmin || auth.hasRole('USER'));
 
   const campaigns = useQuery({ queryKey: ['donation-campaigns'], queryFn: api.campaigns, enabled: auth.authenticated && tab === 'campaigns' });

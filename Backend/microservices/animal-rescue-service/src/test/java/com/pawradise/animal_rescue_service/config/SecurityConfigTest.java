@@ -66,19 +66,26 @@ class SecurityConfigTest {
     }
 
     @Test
-    void allowsUsersToCreateRescueRequestsButNotReadRescueOperations() throws Exception {
+    void appliesPublicMissionAndRoleProtectedRequestRules() throws Exception {
+        mockMvc.perform(get("/api/rescue/missions"))
+                .andExpect(status().isOk());
+
         mockMvc.perform(post("/api/rescue/requests")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/rescue/missions")
+        mockMvc.perform(get("/api/rescue/requests")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/rescue/missions")
+        mockMvc.perform(get("/api/rescue/requests")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RESCUE_SERVICE"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/rescue/requests")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
     }
 
@@ -93,6 +100,11 @@ class SecurityConfigTest {
         @GetMapping("/api/rescue/missions")
         String listMissions() {
             return "missions";
+        }
+
+        @GetMapping("/api/rescue/requests")
+        String listRequests() {
+            return "requests";
         }
 
         @PostMapping("/api/rescue/requests")

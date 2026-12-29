@@ -5,6 +5,7 @@ import com.pawradise.animal_rescue_service.dto.RescueTeamResponseDTO;
 import com.pawradise.animal_rescue_service.enums.TeamStatus;
 import com.pawradise.animal_rescue_service.service.RescueTeamService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class RescueTeamController {
     private final RescueTeamService service;
 
     @PostMapping
+    @Operation(summary = "Créer une équipe de sauvetage", description = "Enregistre une équipe VET, ASSOCIATION ou VOLUNTEER (rôle RESCUE_SERVICE ou ADMIN).")
     @ApiResponse(responseCode = "201", description = "Équipe créée")
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "409", description = "Conflit métier")
@@ -32,6 +34,7 @@ public class RescueTeamController {
     }
 
     @GetMapping
+    @Operation(summary = "Lister les équipes", description = "Liste les équipes avec filtre optionnel par disponibilité.")
     @ApiResponse(responseCode = "200", description = "Équipes trouvées")
     public List<RescueTeamResponseDTO> list(
             @RequestParam(required = false) TeamStatus status) {
@@ -39,6 +42,7 @@ public class RescueTeamController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Consulter une équipe par ID")
     @ApiResponse(responseCode = "200", description = "Équipe trouvée")
     @ApiResponse(responseCode = "404", description = "Équipe introuvable")
     public RescueTeamResponseDTO get(@PathVariable Long id) {
@@ -46,6 +50,7 @@ public class RescueTeamController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Mettre à jour une équipe")
     @ApiResponse(responseCode = "200", description = "Équipe mise à jour")
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Équipe introuvable")
@@ -57,6 +62,7 @@ public class RescueTeamController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Supprimer une équipe", description = "Supprime une équipe qui n'est rattachée à aucune mission.")
     @ApiResponse(responseCode = "204", description = "Équipe supprimée")
     @ApiResponse(responseCode = "404", description = "Équipe introuvable")
     @ApiResponse(responseCode = "409", description = "L'équipe est liée à une mission")

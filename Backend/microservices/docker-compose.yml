@@ -339,6 +339,12 @@ services:
       LOGGING_FILE_NAME: /app/logs/application.log
     volumes:
       - animal-rescue-service-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     restart: unless-stopped
     networks:
       - pawradise-network

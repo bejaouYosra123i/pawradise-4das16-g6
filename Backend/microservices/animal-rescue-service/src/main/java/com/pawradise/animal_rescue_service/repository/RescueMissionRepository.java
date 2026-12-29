@@ -12,4 +12,12 @@ public interface RescueMissionRepository extends JpaRepository<RescueMission, Lo
     List<RescueMission> findByStatus(MissionStatus status);
 
     Optional<RescueMission> findByRequestId(Long requestId);
+
+    boolean existsByRequestId(Long requestId);
+
+    boolean existsByTeamId(Long teamId);
+
+    boolean existsByMissionCodeIgnoreCase(String missionCode);
+
+    boolean existsByMissionCodeIgnoreCaseAndIdNot(String missionCode, Long id);
 }

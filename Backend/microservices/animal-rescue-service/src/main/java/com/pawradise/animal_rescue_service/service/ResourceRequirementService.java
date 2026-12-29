@@ -368,6 +368,12 @@ public class ResourceRequirementService {
     @Transactional
     public ResourceRequirementResponseDTO update(Long id, ResourceRequirementCreateDTO dto) {
         ResourceRequirement existing = getEntity(id);
+        if (dto.missionId() != null && existing.getMission() != null
+                && !dto.missionId().equals(existing.getMission().getId())) {
+            RescueMission targetMission = missionRepository.findById(dto.missionId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Mission introuvable : " + dto.missionId()));
+            existing.setMission(targetMission);
+        }
         mapper.updateEntity(existing, dto);
         return mapper.toResponse(repository.save(existing));
     }

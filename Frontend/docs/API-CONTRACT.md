@@ -45,9 +45,18 @@ Base `/rescue`; DTO `RescueRequestCreateDTO`/`RescueRequestResponseDTO`, `Rescue
 | GET/POST | `/api/rescue/missions` | liste/création DTO |
 | GET/PUT/DELETE | `/api/rescue/missions/{id}` | détail/mise à jour/suppression |
 | POST | `/api/rescue/missions/{id}/assign-team/{teamId}`, `/smart-assign`, `/dispatch`, `/request-resources`, `/procure-resources`, `/sync-resources`, `/start`, `/complete` | actions mission |
-| GET/POST/PUT/DELETE | `/api/rescue/teams`, `/api/rescue/resource-requirements` | CRUD auxiliaire |
+| GET/POST/PUT/DELETE | `/api/rescue/teams`, `/api/rescue/resources` | CRUD auxiliaire |
 
-DTOs et enums dans `animal_rescue_service.dto`/`enums`. Pas de multipart ni de pagination constatés. Auth absente. Gap: implémenter les actions d’équipe/mission dans l’interface reste à faire.
+DTOs et enums dans `animal_rescue_service.dto`/`enums`. Les routes CRUD de ressources sont `/api/rescue/resources`. Pas de multipart ni de pagination constatés. La sécurité réelle du service applique ces rôles Keycloak :
+
+| Accès | Rôle |
+|---|---|
+| GET `/api/rescue/missions[/**]` | Public |
+| POST `/api/rescue/requests` | `USER`, `RESCUE_SERVICE` ou `ADMIN` |
+| GET/PUT/DELETE des demandes et autres opérations `/api/rescue/**` | `RESCUE_SERVICE` ou `ADMIN` |
+| Actuator protégé | `ADMIN` |
+
+Le frontend Animal Rescue est servi à `/sauvetage`. Il propose l’envoi de demandes pour `USER`, puis les listes et opérations de gestion pour `RESCUE_SERVICE`/`ADMIN`; les missions restent consultables publiquement. Les actions de mission comprennent affectation manuelle/automatique, dispatch avec ressources, demande/approvisionnement/synchronisation de ressources, démarrage et clôture avec résultat.
 
 ## Adoption
 

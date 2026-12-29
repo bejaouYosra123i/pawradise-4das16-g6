@@ -4,8 +4,10 @@ import com.pawradise.animal_rescue_service.dto.RescueTeamCreateDTO;
 import com.pawradise.animal_rescue_service.dto.RescueTeamResponseDTO;
 import com.pawradise.animal_rescue_service.entity.RescueTeam;
 import com.pawradise.animal_rescue_service.enums.TeamStatus;
+import com.pawradise.animal_rescue_service.exception.BusinessConflictException;
 import com.pawradise.animal_rescue_service.exception.ResourceNotFoundException;
 import com.pawradise.animal_rescue_service.mapper.RescueTeamMapper;
+import com.pawradise.animal_rescue_service.repository.RescueMissionRepository;
 import com.pawradise.animal_rescue_service.repository.RescueTeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.List;
 public class RescueTeamService {
 
     private final RescueTeamRepository repository;
+    private final RescueMissionRepository missionRepository;
     private final RescueTeamMapper mapper;
 
     @Transactional
@@ -47,7 +50,12 @@ public class RescueTeamService {
 
     @Transactional
     public void delete(Long id) {
-        repository.delete(getEntity(id));
+        RescueTeam team = getEntity(id);
+        if (team.getStatus() == TeamStatus.ON_MISSION || missionRepository.existsByTeamId(id)) {
+            throw new BusinessConflictException(
+                    "Impossible de supprimer l'équipe '" + team.getName() + "' car elle est liée à une mission");
+        }
+        repository.delete(team);
     }
 
     private RescueTeam getEntity(Long id) {
