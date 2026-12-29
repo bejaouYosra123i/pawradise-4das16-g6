@@ -1,11 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, ShoppingBag, Sparkles, Store } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Truck,
+} from 'lucide-react';
 import { marketplaceApi, type Category, type Product } from '../../api/marketplace';
 import { useAuth } from '../../auth/AuthProvider';
 import { Toast } from '../../components/ui';
-import { apiMessage } from './logic';
+import { apiMessage, money } from './logic';
 import { animals, labelOf } from './labels';
 import { Empty, Price, ProductImage, SkeletonGrid } from './parts';
 
@@ -75,53 +84,141 @@ export function Catalog() {
 
   return (
     <div>
-      <section className="mp-hero">
-        <div>
+      <section className="mp-hero mp-hero-v2">
+        <div className="mp-hero-copy">
           <span className="mp-hero-eyebrow">
             <Sparkles size={14} />
             PAWRADISE · Official Marketplace
           </span>
-          <h1>Everything for your companions' well-being.</h1>
+          <h1>Curated essentials for happy, healthy pets.</h1>
           <p>
-            Order from verified PAWRADISE shops: nutrition, accessories, and care delivered across Tunisia with
-            real-time tracking.
+            Shop nutrition, collars, harnesses, and daily gear from verified PAWRADISE partner shops with fast
+            delivery across Tunisia and real-time order tracking.
           </p>
           <div className="actions">
+            <a className="btn primary mp-hero-cta" href="#mp-catalogue">
+              Shop collection
+              <ArrowRight size={16} />
+            </a>
             {auth.authenticated ? (
-              <Link className="btn primary" to="/boutique/devenir-vendeur">
-                <Store size={16} style={{ marginRight: 7 }} />
+              <Link className="btn secondary mp-hero-cta-ghost" to="/boutique/devenir-vendeur">
+                <Store size={16} />
                 {auth.hasRole('SELLER') ? 'Manage my shop' : 'Open a shop'}
               </Link>
             ) : (
-              <button className="btn primary" type="button" onClick={auth.login}>
+              <button className="btn secondary mp-hero-cta-ghost" type="button" onClick={auth.login}>
                 Sign in to order
               </button>
             )}
-            <a className="btn secondary" href="#mp-catalogue">
-              Browse products
-            </a>
+          </div>
+
+          <div className="mp-hero-kpis">
+            <div>
+              <strong>{rawList.length}</strong>
+              <span>Products</span>
+            </div>
+            <div>
+              <strong>{counts.available}</strong>
+              <span>In stock</span>
+            </div>
+            <div>
+              <strong>{categoryList.length}</strong>
+              <span>Categories</span>
+            </div>
+            <div>
+              <strong>{counts.shops}</strong>
+              <span>Shops</span>
+            </div>
           </div>
         </div>
 
-        <div className="mp-hero-stats">
-          <div className="mp-hero-stat">
-            <strong>{rawList.length}</strong>
-            <span>Listed products</span>
-          </div>
-          <div className="mp-hero-stat">
-            <strong>{counts.available}</strong>
-            <span>In stock now</span>
-          </div>
-          <div className="mp-hero-stat">
-            <strong>{categoryList.length}</strong>
-            <span>Active categories</span>
-          </div>
-          <div className="mp-hero-stat">
-            <strong>{counts.shops}</strong>
-            <span>Partner shop(s)</span>
-          </div>
+        <div className="mp-hero-showcase" aria-label="Featured marketplace products">
+          {(rawList.length >= 3
+            ? rawList.slice(0, 3)
+            : [
+                { id: 0, name: 'Adult Dog Kibble', price: 59.9, imageUrl: '/assets/marketplace/dog-kibble.jpg' },
+                { id: 0, name: 'Salmon Cat Food', price: 68.5, imageUrl: '/assets/marketplace/cat-food.jpg' },
+                { id: 0, name: 'Dog Harness', price: 49.0, imageUrl: '/assets/marketplace/dog-harness.jpg' },
+              ]
+          ).map((feat, idx) => (
+            <div
+              key={`${feat.id}-${idx}`}
+              className={`mp-showcase-card mp-showcase-${idx}`}
+            >
+              <ProductImage src={feat.imageUrl} alt={feat.name} />
+              <div className="mp-showcase-meta">
+                <span>{feat.name}</span>
+                <strong>{money(feat.price)}</strong>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
+
+      <section className="mp-trust-strip" aria-label="Marketplace guarantees">
+        <article>
+          <span className="mp-trust-icon"><Store size={18} /></span>
+          <div>
+            <strong>Verified local shops</strong>
+            <span>Approved by PAWRADISE admins</span>
+          </div>
+        </article>
+        <article>
+          <span className="mp-trust-icon"><Truck size={18} /></span>
+          <div>
+            <strong>Fast Tunisia delivery</strong>
+            <span>Live status tracking to your door</span>
+          </div>
+        </article>
+        <article>
+          <span className="mp-trust-icon"><ShieldCheck size={18} /></span>
+          <div>
+            <strong>Keycloak-secured</strong>
+            <span>Protected orders & role access</span>
+          </div>
+        </article>
+        <article>
+          <span className="mp-trust-icon"><Award size={18} /></span>
+          <div>
+            <strong>Quality selection</strong>
+            <span>Nutrition & durable daily gear</span>
+          </div>
+        </article>
+      </section>
+
+      {categoryList.length > 0 && (
+        <section className="mp-spotlight-grid" aria-label="Shop by collection">
+          {categoryList.slice(0, 2).map((cat, idx) => {
+            const isSelected = categoryId === String(cat.id);
+            const cover = idx === 0 ? '/assets/marketplace/cat-food.jpg' : '/assets/marketplace/dog-collar.jpg';
+            const secondary = idx === 0 ? '/assets/marketplace/puppy-treats.jpg' : '/assets/marketplace/dog-leash.jpg';
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`mp-spotlight-card ${isSelected ? 'active' : ''}`}
+                onClick={() => setCategoryId(isSelected ? '' : String(cat.id))}
+              >
+                <div className="mp-spotlight-copy">
+                  <span className="mp-spotlight-eyebrow">
+                    {idx === 0 ? 'Daily health' : 'Walk & comfort'}
+                  </span>
+                  <h2>{cat.name}</h2>
+                  <p>{cat.description || 'Explore curated items for dogs and cats.'}</p>
+                  <span className="mp-spotlight-link">
+                    {isSelected ? 'Showing this collection' : 'Explore collection'}
+                    <ArrowRight size={15} />
+                  </span>
+                </div>
+                <div className="mp-spotlight-images">
+                  <img src={cover} alt={cat.name} className="mp-spot-img-main" />
+                  <img src={secondary} alt="" aria-hidden="true" className="mp-spot-img-sub" />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      )}
 
       <div id="mp-catalogue" className="mp-chip-bar" aria-label="Quick category filters">
         <button
