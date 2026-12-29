@@ -368,6 +368,15 @@ function SellerProducts({ shop, products, loading }: { shop: Seller; products: P
   );
 }
 
+const PRODUCT_PHOTO_PRESETS = [
+  { url: '/assets/marketplace/dog-kibble.jpg', label: 'Dog kibble' },
+  { url: '/assets/marketplace/cat-food.jpg', label: 'Cat food' },
+  { url: '/assets/marketplace/puppy-treats.jpg', label: 'Dog treats' },
+  { url: '/assets/marketplace/dog-leash.jpg', label: 'Dog leash' },
+  { url: '/assets/marketplace/dog-harness.jpg', label: 'Dog harness' },
+  { url: '/assets/marketplace/dog-collar.jpg', label: 'Dog collar' },
+];
+
 function ProductFormModal({
   sellerId,
   initial,
@@ -455,9 +464,32 @@ function ProductFormModal({
           ))}
         </Select>
         <div className="full">
-          <Field label="Image URL">
-            <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
-          </Field>
+          <div className="mp-photo-picker-head">
+            <span>Product photo</span>
+            {imageUrl && (
+              <button type="button" className="mp-photo-clear" onClick={() => setImageUrl('')}>
+                Remove photo
+              </button>
+            )}
+          </div>
+          <div className="mp-photo-picker" role="radiogroup" aria-label="Choose a product photo">
+            {PRODUCT_PHOTO_PRESETS.map((preset) => {
+              const selected = imageUrl === preset.url;
+              return (
+                <button
+                  key={preset.url}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`mp-photo-option ${selected ? 'selected' : ''}`}
+                  onClick={() => setImageUrl(preset.url)}
+                >
+                  <img src={preset.url} alt={preset.label} />
+                  <span>{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="full">
           <Textarea label="Description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
