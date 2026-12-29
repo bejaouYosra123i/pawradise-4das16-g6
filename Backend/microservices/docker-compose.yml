@@ -652,6 +652,25 @@ services:
     networks:
       - pawradise-network
 
+  keycloak-db:
+    image: postgres:16
+    container_name: keycloak-db
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - pawradise-network
+
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
     command: ["start-dev", "--import-realm"]
@@ -660,12 +679,19 @@ services:
       KEYCLOAK_ADMIN: "admin"
       KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
       KC_HTTP_ENABLED: "true"
+      KC_DB: "postgres"
+      KC_DB_URL: "jdbc:postgresql://keycloak-db:5432/keycloak"
+      KC_DB_USERNAME: "keycloak"
+      KC_DB_PASSWORD: "keycloak"
     ports:
       - "8180:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
       - ../../realm-pawradise.json:/opt/keycloak/data/import/realm-pawradise.json:ro
       - ./keycloak-theme:/opt/keycloak/themes:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
       interval: 10s
@@ -729,62 +755,4 @@ services:
     depends_on:
       - prometheus
     environment:
-      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    ports:
-      - "3001:3000"
-    volumes:
-      - grafana-data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-    restart: unless-stopped
-    networks:
-      - pawradise-network
-
-  frontend:
-    image: pawradise-frontend:local
-    build:
-      context: ../../Frontend
-      dockerfile: Dockerfile
-    depends_on:
-      api-gateway:
-        condition: service_healthy
-    ports:
-      - "3000:80"
-    volumes:
-      - frontend-cache:/var/cache/nginx
-    restart: unless-stopped
-    networks:
-      - pawradise-network
-
-volumes:
-  animalrescue-data:
-  adoption-data:
-  vetcare-data:
-  lostfound-data:
-  marketplace-data:
-  donation-mongo-config:
-  donation-mongo-data:
-  rabbitmq-data:
-  keycloak-data:
-  eureka-1-logs:
-  eureka-2-logs:
-  lost-and-found-service-logs:
-  lost-and-found-service-2-logs:
-  lost-and-found-service-uploads:
-  adoption-service-logs:
-  animal-rescue-service-logs:
-  animal-rescue-service-2-logs:
-  vetcare-service-logs:
-  marketplace-service-logs:
-  marketplace-service-2-logs:
-  donation-service-tmp:
-  donation-service-2-tmp:
-  api-gateway-logs:
-  frontend-cache:
-  prometheus-data:
-  grafana-data:
-
-networks:
-  pawradise-network:
-    name: pawradise-network
+      GF_SECURITY_ADMIN_USER

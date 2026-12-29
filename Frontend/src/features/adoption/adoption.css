@@ -302,3 +302,102 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+/* ===== Bandeau rôle ===== */
+.role-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.role-banner.admin {
+  background: #fff7ed;
+  border: 1px solid #f59e0b;
+}
+.role-banner.user {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+}
+.role-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.role-icon {
+  font-size: 24px;
+}
+.role-sub {
+  font-size: 13px;
+  color: #6b7280;
+}
+.role-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.role-banner.admin .role-badge { background: #f59e0b; }
+.role-banner.user .role-badge { background: #3b82f6; }
+
+/* ===== Cartes : bordure selon rôle ===== */
+.adoption-page.admin .adoption-card { border-top: 4px solid #f59e0b; }
+.adoption-page.user .adoption-card { border-top: 4px solid #3b82f6; }
+
+/* ===== Formulaire ===== */
+.modal-hint {
+  color: #6b7280;
+  font-size: 0.85rem;
+  margin: 0 0 1rem;
+}
+.listing-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.form-grid .field { margin: 0; }
+.listing-form input,
+.listing-form textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.listing-form input:focus,
+.listing-form textarea:focus {
+  outline: none;
+  border-color: #e07a5f;
+  box-shadow: 0 0 0 3px rgba(224, 122, 95, 0.15);
+}
+.listing-form .check-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.listing-form .check-field input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #e07a5f;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.apply-btn { width: 100%; margin-top: 0.5rem; }
+
+@media (max-width: 560px) {
+  .form-grid { grid-template-columns: 1fr; }
+}
