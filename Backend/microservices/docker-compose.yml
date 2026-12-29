@@ -540,29 +540,13 @@ services:
 
 volumes:
   animalrescue-data:
-    external: true
-    name: animal-rescue-service_animalrescue_data
   adoption-data:
-    external: true
-    name: adoption-service_adoption-data
   vetcare-data:
-    external: true
-    name: 80c54ee5802c0516efd4197e0f7283583e11926f02a201313df728a1c6d981a1
   lostfound-data:
-    external: true
-    name: lost-and-found-service_postgres_data
   marketplace-data:
-    external: true
-    name: 495073bafafcf7c9612db80c2a162b2263bfc2cd0d2c6760143e3de3532304a6
   donation-mongo-config:
-    external: true
-    name: 38cc9d880d2a32ac24f4533392dfc6b2db85f87d818ed9b419bfa9c536f64d28
   donation-mongo-data:
-    external: true
-    name: d39060fca23083da95999b658c933104c770c245ec403b1fef4aed9a13fbb0f2
   rabbitmq-data:
-    external: true
-    name: 8d9ded47ddaa348565a105819d1d6c807f22f8837bfaf684885c262103e48bf6
   keycloak-data:
   eureka-1-logs:
   eureka-2-logs:
