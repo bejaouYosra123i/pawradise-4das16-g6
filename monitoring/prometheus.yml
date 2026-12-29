@@ -2,10 +2,10 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'marketplace-local'
+  - job_name: 'marketplace-docker'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['host.docker.internal:8084', 'host.docker.internal:8094']
+      - targets: ['marketplace-service:8084', 'marketplace-service-2:8094']
         labels:
           service: 'marketplace'
 
