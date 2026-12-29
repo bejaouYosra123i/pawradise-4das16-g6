@@ -9,6 +9,7 @@ const registerDocs = require('./docs');
 const errorHandler = require('./middleware/errorHandler');
 const problemDetails = require('./middleware/problemDetails');
 const { keycloakAuth } = require('./middleware/auth');
+const { hideDonorContacts } = require('./middleware/privacy');
 const { metricsMiddleware, registerMetrics } = require('./utils/metrics');
 
 const app = express();
@@ -17,6 +18,7 @@ app.use(express.json());
 app.use(metricsMiddleware);
 app.use(problemDetails);
 app.use(keycloakAuth());
+app.use(hideDonorContacts);
 
 app.get('/health', (req, res) => {
   res.json({

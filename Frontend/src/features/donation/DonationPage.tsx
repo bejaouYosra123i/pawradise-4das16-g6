@@ -389,7 +389,7 @@ function CreateSponsorshipModal({
           <option value="">Select donor...</option>
           {donorList.map((d) => (
             <option key={d._id} value={d._id}>
-              {d.firstName} {d.lastName} ({d.email})
+              {d.firstName} {d.lastName}{d.email ? ` (${d.email})` : ''}
             </option>
           ))}
         </Select>

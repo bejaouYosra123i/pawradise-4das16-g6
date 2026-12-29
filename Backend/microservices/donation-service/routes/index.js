@@ -1,4 +1,5 @@
 const crudRouter = require('../utils/crud');
+const { forcePendingRequest } = require('../middleware/privacy');
 const campaignBudgetRouter = require('./campaignBudget');
 const sponsorshipsRouter = require('./sponsorships');
 const receiptsRouter = require('./receipts');
@@ -34,6 +35,7 @@ module.exports = function registerRoutes(app) {
   // --- Resources (les routes spécifiques AVANT /api/resources) ---
   app.use('/api/resources/categories', crudRouter(ResourceCategory));
   app.use('/api/resources/inventory', crudRouter(ResourceInventory, { populate: 'resourceId', filterFields: ['resourceId'] }));
+  app.use('/api/resources/requests', forcePendingRequest);
   app.use('/api/resources/requests', crudRouter(ResourceRequest, {
     filterFields: ['status', 'requesterId', 'requesterType', 'priority', 'rescueMissionId'],
   }));
