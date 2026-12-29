@@ -97,6 +97,70 @@ export type ResourceRequirementInput = {
 
 export type MissionResourceItem = { itemName: string; quantity: number };
 
+export type VetMedicalRecord = {
+  id: number;
+  animalId: number;
+  bloodType: string | null;
+  allergies: string | null;
+  chronicConditions: string | null;
+};
+
+export type VetVaccinationStatus = {
+  animalId: number;
+  upToDate: boolean;
+  overdueVaccines?: string[];
+};
+
+export type RescueAssignmentResponse = {
+  mission: RescueMission;
+  assignedTeam: RescueTeam;
+  selectionStrategy: string;
+  decisionReason: string;
+  vetCareChecked: boolean;
+  medicalRisk: boolean;
+  medicalRecord: VetMedicalRecord | null;
+  vaccinationStatus: VetVaccinationStatus | null;
+};
+
+export type MissionLogisticsResponse = {
+  missionId: number;
+  missionCode: string;
+  teamId: number | null;
+  donationRequestId: string | null;
+  donationRequestStatus: string | null;
+  computedPriority: string | null;
+  lowStockWarnings: string[] | null;
+  requirements: ResourceRequirement[] | null;
+};
+
+export type HybridProcurementResponse = {
+  missionId: number;
+  missionCode: string;
+  teamId: number | null;
+  donationRequestId: string | null;
+  donationPriority: string | null;
+  lowStockWarnings: string[] | null;
+  marketplaceOrderId: number | null;
+  marketplaceTrackingNumber: string | null;
+  marketplaceTotalAmount: number | null;
+  marketplacePaymentStatus: string | null;
+  requirements: ResourceRequirement[] | null;
+  procurementSummary: string | null;
+};
+
+export type MissionDispatchResponse = {
+  assignment: RescueAssignmentResponse;
+  logistics: MissionLogisticsResponse | null;
+  dispatchSummary: string;
+};
+
+export type MissionCompleteResponse = {
+  mission: RescueMission;
+  missionCompletedEventPublished: boolean;
+  adoptionEventPublished: boolean;
+  eventSummary: string;
+};
+
 const base = '/rescue/api/rescue';
 
 export const animalRescueApi = {
@@ -116,21 +180,21 @@ export const animalRescueApi = {
     put<RescueMission>(`${base}/missions/${id}`, input),
   deleteMission: (id: number) => del<void>(`${base}/missions/${id}`),
   assignTeam: (missionId: number, teamId: number) =>
-    request<unknown>(`${base}/missions/${missionId}/assign-team/${teamId}`, { method: 'POST' }),
+    request<RescueAssignmentResponse>(`${base}/missions/${missionId}/assign-team/${teamId}`, { method: 'POST' }),
   smartAssign: (missionId: number) =>
-    request<unknown>(`${base}/missions/${missionId}/smart-assign`, { method: 'POST' }),
+    request<RescueAssignmentResponse>(`${base}/missions/${missionId}/smart-assign`, { method: 'POST' }),
   dispatch: (missionId: number, input: { items: MissionResourceItem[]; note: string | null }) =>
-    post<unknown>(`${base}/missions/${missionId}/dispatch`, input),
+    post<MissionDispatchResponse>(`${base}/missions/${missionId}/dispatch`, input),
   requestResources: (
     missionId: number,
     input: { items: MissionResourceItem[]; note: string | null },
-  ) => post<unknown>(`${base}/missions/${missionId}/request-resources`, input),
+  ) => post<MissionLogisticsResponse>(`${base}/missions/${missionId}/request-resources`, input),
   procureResources: (
     missionId: number,
     input: { items: MissionResourceItem[]; paymentMethod: string | null; note: string | null },
-  ) => post<unknown>(`${base}/missions/${missionId}/procure-resources`, input),
+  ) => post<HybridProcurementResponse>(`${base}/missions/${missionId}/procure-resources`, input),
   syncResources: (missionId: number) =>
-    request<unknown>(`${base}/missions/${missionId}/sync-resources`, { method: 'POST' }),
+    request<MissionLogisticsResponse>(`${base}/missions/${missionId}/sync-resources`, { method: 'POST' }),
   startMission: (missionId: number) =>
     request<RescueMission>(`${base}/missions/${missionId}/start`, { method: 'POST' }),
   completeMission: (
@@ -140,7 +204,7 @@ export const animalRescueApi = {
       animalCondition: string | null;
       readyForAdoption: boolean;
     },
-  ) => post<unknown>(`${base}/missions/${missionId}/complete`, input),
+  ) => post<MissionCompleteResponse>(`${base}/missions/${missionId}/complete`, input),
 
   listTeams: (status?: TeamStatus) =>
     get<RescueTeam[]>(`${base}/teams${status ? `?status=${status}` : ''}`),
