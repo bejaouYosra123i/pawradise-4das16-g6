@@ -1,5 +1,6 @@
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s
 
 scrape_configs:
   - job_name: 'marketplace-docker'
@@ -15,3 +16,43 @@ scrape_configs:
       - targets: ['donation-service:8086', 'donation-service-2:8096']
         labels:
           service: 'donation-service'
+
+  - job_name: 'animal-rescue-service'
+    metrics_path: '/actuator/prometheus'
+    eureka_sd_configs:
+      - server: http://eureka-1:8761/eureka
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_eureka_app_name]
+        regex: ANIMAL-RESCUE-SERVICE
+        action: keep
+      - source_labels: [__meta_eureka_app_instance_ip_addr]
+        target_label: instance
+
+  - job_name: 'vetcare-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['vetcare-service:8083']
+
+  - job_name: 'lost-and-found-service'
+    metrics_path: '/actuator/prometheus'
+    eureka_sd_configs:
+      - server: http://eureka-1:8761/eureka
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_eureka_app_name]
+        regex: LOST-AND-FOUND-SERVICE
+        action: keep
+      # Keep the application identity (hostname:8081 or hostname:8091).
+      - source_labels: [__meta_eureka_app_instance_hostname, __meta_eureka_app_instance_port]
+        regex: '(.+);([0-9]+)'
+        replacement: '${1}:${2}'
+        target_label: instance
+      # Use the management.port metadata supplied by Spring Cloud Eureka.
+      - source_labels: [__meta_eureka_app_instance_metadata_management_port]
+        regex: '[0-9]+'
+        action: keep
+      - source_labels: [__meta_eureka_app_instance_hostname, __meta_eureka_app_instance_metadata_management_port]
+        regex: '(.+);([0-9]+)'
+        replacement: '${1}:${2}'
+        target_label: __address__
