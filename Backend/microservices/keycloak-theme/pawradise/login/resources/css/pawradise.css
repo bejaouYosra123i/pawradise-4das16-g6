@@ -1,0 +1,251 @@
+/* PAWRADISE Custom Keycloak Login & Register Theme */
+:root {
+  --pw-navy: #101b29;
+  --pw-slate: #1d2f45;
+  --pw-orange: #cf5000;
+  --pw-orange-dark: #a63f00;
+  --pw-orange-soft: #fff2e8;
+  --pw-text: #334155;
+  --pw-heading: #0f172a;
+  --pw-border: #d8e1ec;
+  --pw-muted: #64748b;
+}
+
+html,
+body,
+.login-pf body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 138, 61, 0.34), transparent 42%),
+    radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.16), transparent 40%),
+    linear-gradient(135deg, #0d1724 0%, #1a2d43 58%, #6d2a06 135%) !important;
+  background-attachment: fixed !important;
+  color: var(--pw-text);
+}
+
+.login-pf-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+}
+
+/* Header Brand */
+#kc-header {
+  margin-bottom: 18px !important;
+  text-align: center;
+}
+
+#kc-header-wrapper {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 0 !important;
+  font-size: 26px !important;
+  font-weight: 850 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  color: #ffffff !important;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+
+#kc-header-wrapper::before {
+  content: '🐾';
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+/* Main Card */
+.card-pf {
+  width: 100%;
+  max-width: 440px !important;
+  margin: 0 auto !important;
+  padding: 32px 34px 28px !important;
+  border-radius: 24px !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  border-top: 5px solid var(--pw-orange) !important;
+  box-shadow: 0 28px 64px rgba(8, 15, 26, 0.38) !important;
+  backdrop-filter: blur(12px);
+}
+
+#kc-page-title {
+  margin: 0 0 6px !important;
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: var(--pw-heading) !important;
+  text-align: center;
+}
+
+.login-pf-header {
+  margin-bottom: 20px !important;
+}
+
+/* Form Labels & Inputs */
+.form-group {
+  margin-bottom: 16px !important;
+}
+
+label,
+.pf-c-form__label-text {
+  display: block;
+  margin-bottom: 6px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--pw-heading) !important;
+}
+
+.pf-c-form-control,
+input[type='text'],
+input[type='password'],
+input[type='email'] {
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  border: 1.5px solid var(--pw-border) !important;
+  border-radius: 12px !important;
+  background: #f8fafc !important;
+  color: var(--pw-heading) !important;
+  font-size: 14.5px !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.pf-c-form-control:focus,
+input[type='text']:focus,
+input[type='password']:focus,
+input[type='email']:focus {
+  outline: none !important;
+  background: #ffffff !important;
+  border-color: var(--pw-orange) !important;
+  box-shadow: 0 0 0 4px rgba(207, 80, 0, 0.14) !important;
+}
+
+.pf-c-input-group {
+  display: flex;
+  align-items: stretch;
+}
+
+.pf-c-input-group .pf-c-form-control {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.pf-c-button.pf-m-control {
+  border: 1.5px solid var(--pw-border) !important;
+  border-left: none !important;
+  border-top-right-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+  background: #f1f5f9 !important;
+  color: var(--pw-text) !important;
+  padding: 0 14px !important;
+}
+
+.pf-c-button.pf-m-control::after {
+  display: none !important;
+}
+
+/* Primary CTA Button */
+#kc-login,
+input[type='submit'],
+.pf-c-button.pf-m-primary {
+  width: 100% !important;
+  min-height: 46px !important;
+  margin-top: 6px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  background: linear-gradient(120deg, #e05a00 0%, #c04600 100%) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(207, 80, 0, 0.28) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+#kc-login:hover,
+input[type='submit']:hover,
+.pf-c-button.pf-m-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(207, 80, 0, 0.34) !important;
+}
+
+/* Options Row (Remember me / Forgot password) */
+.login-pf-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  margin: 4px 0 14px;
+}
+
+.login-pf-settings a,
+#kc-form-options a,
+#kc-registration a {
+  color: var(--pw-orange) !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
+.login-pf-settings a:hover,
+#kc-form-options a:hover,
+#kc-registration a:hover {
+  color: var(--pw-orange-dark) !important;
+  text-decoration: underline !important;
+}
+
+/* Register Footer */
+#kc-info {
+  margin: 20px -34px -28px !important;
+  border-bottom-left-radius: 24px !important;
+  border-bottom-right-radius: 24px !important;
+}
+
+#kc-info-wrapper {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  padding: 16px 24px !important;
+  font-size: 13.5px !important;
+  color: var(--pw-muted) !important;
+  text-align: center;
+  border-bottom-left-radius: 24px !important;
+  border-bottom-right-radius: 24px !important;
+}
+
+/* Error / Alert Banners */
+.alert-error,
+.pf-c-alert.pf-m-danger {
+  border-radius: 12px !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #991b1b !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  margin-bottom: 16px !important;
+}
+
+.alert-success,
+.pf-c-alert.pf-m-success {
+  border-radius: 12px !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0 !important;
+  color: #065f46 !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+}
+
+@media (max-width: 520px) {
+  .card-pf {
+    padding: 26px 20px 22px !important;
+  }
+  #kc-info {
+    margin: 18px -20px -22px !important;
+  }
+}

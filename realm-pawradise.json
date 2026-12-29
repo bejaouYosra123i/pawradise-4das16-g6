@@ -4,6 +4,9 @@
   "sslRequired": "none",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
+  "rememberMe": true,
+  "resetPasswordAllowed": true,
+  "loginTheme": "pawradise",
   "roles": {
     "realm": [
       { "name": "USER", "description": "Utilisateur standard" },

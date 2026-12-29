@@ -562,6 +562,7 @@ services:
     volumes:
       - keycloak-data:/opt/keycloak/data
       - ../../realm-pawradise.json:/opt/keycloak/data/import/realm-pawradise.json:ro
+      - ./keycloak-theme:/opt/keycloak/themes:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
       interval: 10s
