@@ -103,7 +103,7 @@ function SellerRoutes({ shop }: { shop: Seller }) {
   });
 
   return (
-    <Dash title={shop.shopName} subtitle={`Shop #${shop.id} · ${shop.status}`} nav={sellerNav}>
+    <Dash title={shop.shopName} subtitle={shop.status} nav={sellerNav}>
       <div className="module-head" style={{ marginBottom: 4 }}>
         <div>
           <span className="eyebrow">Seller space · {shop.shopName}</span>
@@ -492,7 +492,6 @@ function SellerSales({
       <table className="mp-table">
         <thead>
           <tr>
-            <th>Order</th>
             <th>Date</th>
             <th>Items</th>
             <th>Status</th>
@@ -502,9 +501,6 @@ function SellerSales({
         <tbody>
           {orders.map((order) => (
             <tr key={order.orderId}>
-              <td>
-                <strong>#{order.orderId}</strong>
-              </td>
               <td>{when(order.createdAt)}</td>
               <td>
                 {order.items.map((item, i) => (

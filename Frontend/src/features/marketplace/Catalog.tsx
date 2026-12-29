@@ -3,13 +3,10 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
-  Award,
   RotateCcw,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Store,
-  Truck,
 } from 'lucide-react';
 import { marketplaceApi, type Category, type Product } from '../../api/marketplace';
 import { useAuth } from '../../auth/AuthProvider';
@@ -153,37 +150,6 @@ export function Catalog() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="mp-trust-strip" aria-label="Marketplace guarantees">
-        <article>
-          <span className="mp-trust-icon"><Store size={18} /></span>
-          <div>
-            <strong>Verified local shops</strong>
-            <span>Approved by PAWRADISE admins</span>
-          </div>
-        </article>
-        <article>
-          <span className="mp-trust-icon"><Truck size={18} /></span>
-          <div>
-            <strong>Fast Tunisia delivery</strong>
-            <span>Live status tracking to your door</span>
-          </div>
-        </article>
-        <article>
-          <span className="mp-trust-icon"><ShieldCheck size={18} /></span>
-          <div>
-            <strong>Keycloak-secured</strong>
-            <span>Protected orders & role access</span>
-          </div>
-        </article>
-        <article>
-          <span className="mp-trust-icon"><Award size={18} /></span>
-          <div>
-            <strong>Quality selection</strong>
-            <span>Nutrition & durable daily gear</span>
-          </div>
-        </article>
       </section>
 
       {categoryList.length > 0 && (

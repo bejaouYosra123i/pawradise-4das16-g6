@@ -54,12 +54,12 @@ export function CartPage() {
         try {
           await marketplaceApi.pay(order.id);
           await queryClient.invalidateQueries({ queryKey: ['mp-orders', auth.userId] });
-          setToast({ message: `Order #${order.id} confirmed and paid.`, kind: 'success' });
+          setToast({ message: 'Order confirmed and paid.', kind: 'success' });
         } catch (err) {
-          setToast({ message: `Order #${order.id} created, payment pending: ${apiMessage(err)}`, kind: 'error' });
+          setToast({ message: `Order created, payment pending: ${apiMessage(err)}`, kind: 'error' });
         }
       } else {
-        setToast({ message: `Order #${order.id} confirmed (cash on delivery).`, kind: 'success' });
+        setToast({ message: 'Order confirmed (cash on delivery).', kind: 'success' });
       }
       window.setTimeout(() => navigate('/boutique/commandes'), 900);
     },

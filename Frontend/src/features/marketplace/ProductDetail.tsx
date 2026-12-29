@@ -101,7 +101,7 @@ export function ProductDetail() {
           </div>
 
           <div className="mp-meta-pills">
-            <span className="mp-meta-pill">Shop: {item.shopName || `#${item.sellerId}`}</span>
+            <span className="mp-meta-pill">Shop: {item.shopName || 'PAWRADISE Shop'}</span>
             {item.targetAnimal && <span className="mp-meta-pill">Animal: {labelOf(item.targetAnimal)}</span>}
             <span className="mp-meta-pill">Stock: {item.stockQuantity} unit(s)</span>
           </div>

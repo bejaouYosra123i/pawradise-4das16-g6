@@ -101,7 +101,7 @@ export function DeliveryTrackingPage() {
           <div className="card-heading" style={{ flexWrap: 'wrap' }}>
             <div>
               <h2 style={{ margin: '0 0 4px' }}>Parcel {d.trackingNumber}</h2>
-              <span className="muted">Order #{d.orderId} · Address: {d.address}</span>
+              <span className="muted">Address: {d.address}</span>
             </div>
             <div className="mp-card-actions">
               <MpStatus value={d.priority} />

@@ -112,7 +112,7 @@ export function OrdersPage() {
               <article key={order.id} className="panel" style={{ margin: 0 }}>
                 <div className="card-heading" style={{ flexWrap: 'wrap' }}>
                   <div>
-                    <h2 style={{ margin: '0 0 4px' }}>Order #{order.id}</h2>
+                    <h2 style={{ margin: '0 0 4px' }}>Order</h2>
                     <span className="muted" style={{ fontSize: 13 }}>
                       Placed on {when(order.createdAt)} · Address: {order.shippingAddress}
                     </span>
@@ -169,7 +169,7 @@ export function OrdersPage() {
                         to={`/boutique/livraison/${encodeURIComponent(order.trackingNumber)}`}
                       >
                         <PackageCheck size={15} style={{ marginRight: 5 }} />
-                        Track ({order.trackingNumber})
+                        Track delivery
                       </Link>
                     )}
                     {canPay && (
@@ -240,7 +240,7 @@ export function OrdersPage() {
       )}
 
       {payingOrder && (
-        <Modal title={`Secure payment · Order #${payingOrder.id}`} onClose={() => setPayingOrder(null)}>
+        <Modal title="Secure payment" onClose={() => setPayingOrder(null)}>
           <div style={{ display: 'grid', gap: 14 }}>
             <div className="mp-alert">
               <span>Simulated card payment (PAWRADISE test environment).</span>
@@ -268,7 +268,7 @@ export function OrdersPage() {
       {cancellingId !== null && (
         <ConfirmDialog
           title="Cancel order"
-          message={`Are you sure you want to cancel order #${cancellingId}?`}
+          message="Are you sure you want to cancel this order?"
           confirmLabel="Cancel order"
           onCancel={() => setCancellingId(null)}
           onConfirm={() => cancelMutation.mutate(cancellingId)}

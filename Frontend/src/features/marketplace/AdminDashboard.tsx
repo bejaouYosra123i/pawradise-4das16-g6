@@ -223,7 +223,6 @@ function AdminSellers({
           <table className="mp-table">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Shop</th>
                 <th>Email</th>
                 <th>Status</th>
@@ -233,7 +232,6 @@ function AdminSellers({
             <tbody>
               {filtered.map((seller) => (
                 <tr key={seller.id}>
-                  <td>#{seller.id}</td>
                   <td>
                     <strong>{seller.shopName}</strong>
                   </td>
@@ -333,7 +331,6 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
           <table className="mp-table">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Name</th>
                 <th>Description</th>
                 <th>Actions</th>
@@ -342,7 +339,6 @@ function AdminCategories({ categories, loading }: { categories: Category[]; load
             <tbody>
               {categories.map((cat) => (
                 <tr key={cat.id}>
-                  <td>#{cat.id}</td>
                   <td>
                     <strong>{cat.name}</strong>
                   </td>
@@ -579,7 +575,7 @@ function AdminDeliveries() {
         <section className="panel" style={{ margin: 0 }}>
           <div className="card-heading" style={{ flexWrap: 'wrap' }}>
             <div>
-              <h2 style={{ margin: '0 0 4px' }}>Order #{delivery.data.orderId}</h2>
+              <h2 style={{ margin: '0 0 4px' }}>Delivery details</h2>
               <p className="muted" style={{ margin: 0 }}>
                 Tracking: {delivery.data.trackingNumber} · Address: {delivery.data.address}
               </p>
