@@ -193,7 +193,7 @@ public class CandidatureService {
 
             // 🔥 FLUX B : appel synchrone à Donation pour réserver des ressources
             DonationRequestResponseDto donation = donationResolver
-                    .reserverRessourcesPourAdoption(annonce.getId(), annonce.getIdAnimal());
+                    .reserverRessourcesPourAdoption(annonce.getId(), annonce.getIdAnimal(), annonce.getIdRefuge());
             if (donation != null) {
                 log.info("Flux B : ressources réservées pour annonce {} (donation id={})",
                         annonce.getId(), donation.id());

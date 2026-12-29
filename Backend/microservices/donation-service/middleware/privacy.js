@@ -1,3 +1,5 @@
+const Donor = require('../models/Donor');
+
 // Les coordonnées d'un donateur ne sont visibles que par lui-même et les administrateurs.
 function redact(value, user) {
   if (Array.isArray(value)) return value.map((v) => redact(v, user));
@@ -35,4 +37,26 @@ function forcePendingRequest(req, res, next) {
   next();
 }
 
-module.exports = { hideDonorContacts, forcePendingRequest };
+// Un utilisateur ne crée que son propre profil donateur.
+function forceOwnDonorProfile(req, res, next) {
+  if (!isAdmin(req.user) && req.user && req.body) req.body.userId = req.user.sub;
+  next();
+}
+
+// Un don ou un parrainage ne peut pas être fait au nom d'un autre donateur.
+async function requireOwnDonor(req, res, next) {
+  try {
+    const donorId = req.body?.donorId;
+    if (isAdmin(req.user) || !donorId) return next();
+    const donor = await Donor.findById(donorId);
+    if (!donor) return res.status(404).json({ message: 'Donateur introuvable' });
+    const own = (donor.userId && donor.userId === req.user?.sub)
+      || (donor.email && donor.email === req.user?.email?.toLowerCase());
+    if (!own) return res.status(403).json({ message: 'Ce profil donateur ne vous appartient pas' });
+    next();
+  } catch (e) {
+    next(e);
+  }
+}
+
+module.exports = { hideDonorContacts, forcePendingRequest, forceOwnDonorProfile, requireOwnDonor };

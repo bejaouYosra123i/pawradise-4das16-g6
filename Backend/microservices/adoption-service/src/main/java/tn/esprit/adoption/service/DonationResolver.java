@@ -21,15 +21,15 @@ public class DonationResolver {
      * @return la réponse de donation-service, ou null si indisponible (dégradation douce)
      */
     public DonationRequestResponseDto reserverRessourcesPourAdoption(
-            Long annonceId, String idAnimal) {
+            Long annonceId, String idAnimal, String idRefuge) {
         try {
             DonationRequestCreateDto request = new DonationRequestCreateDto(
-                    "ADOPTION",
-                    String.valueOf(annonceId),
-                    idAnimal,
-                    List.of(new DonationRequestCreateDto.Item("RES-VACCINE", 1)),
-                    "MEDIUM",
-                    "Réservation automatique suite à adoption #" + annonceId
+                    "SHELTER",
+                    idRefuge != null ? idRefuge : String.valueOf(annonceId),
+                    null, // pas de mission de sauvetage
+                    List.of(new DonationRequestCreateDto.Item("000000000000000000000002", 1)),
+                    "NORMAL",
+                    "Réservation automatique suite à adoption #" + annonceId + " (animal " + idAnimal + ")"
             );
             DonationRequestResponseDto resp = donationClient.createResourceRequest(request);
             if (resp != null) {

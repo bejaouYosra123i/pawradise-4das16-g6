@@ -113,7 +113,7 @@ public class SecurityConfig {
 // Rapport des campagnes Donation
                                 .requestMatchers(HttpMethod.GET,
                                         "/api/orders/campaign/*")
-                                .hasRole("DONATION_SERVICE")
+                                .hasAnyRole("DONATION_SERVICE", "ADMIN")
                                 // Coupons
                                 .requestMatchers(HttpMethod.GET, "/api/coupons")
                                 .hasRole("ADMIN")

@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const { registerWithEureka } = require('./eureka');
 const { startRabbitMQ } = require('./rabbitmq');
+const { seedAdoptionResource } = require('./utils/seed');
 const registerRoutes = require('./routes');
 const registerDocs = require('./docs');
 const errorHandler = require('./middleware/errorHandler');
@@ -38,6 +39,7 @@ const PORT = process.env.PORT || 8086;
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('MongoDB connecté');
+    seedAdoptionResource().catch((err) => console.error('Ressource adoption non créée :', err.message));
     app.listen(PORT, () => {
       console.log(`donation-service démarré sur le port ${PORT}`);
       registerWithEureka(PORT);
