@@ -1,6 +1,7 @@
 package com.pawradise.vetcare.config;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -12,6 +13,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -51,9 +53,32 @@ public class SecurityConfig {
                         // Every other write is reserved to administrators
                         .requestMatchers("/api/vetcare/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, e) -> unauthorized(response))
+                        .accessDeniedHandler((request, response, e) -> forbidden(response)))
                 .oauth2ResourceServer(oauth -> oauth
+                        .authenticationEntryPoint((request, response, e) -> unauthorized(response))
+                        .accessDeniedHandler((request, response, e) -> forbidden(response))
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
+    }
+
+    // Security errors happen before the controllers, so their Problem Details are written here
+    private static void unauthorized(HttpServletResponse response) throws IOException {
+        response.setHeader("WWW-Authenticate", "Bearer");
+        problem(response, 401, "Unauthorized", "A valid access token is required");
+    }
+
+    private static void forbidden(HttpServletResponse response) throws IOException {
+        problem(response, 403, "Forbidden", "Your role does not allow this action");
+    }
+
+    private static void problem(HttpServletResponse response, int status, String title, String detail)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/problem+json");
+        response.getWriter().write("{\"title\":\"%s\",\"status\":%d,\"detail\":\"%s\"}"
+                .formatted(title, status, detail));
     }
 
     // Keycloak puts roles in realm_access.roles; Spring expects ROLE_xxx authorities

@@ -30,13 +30,24 @@ public abstract class CrudService<T extends Identified> {
 
     public T create(T body) {
         body.setId(null);
+        resolveReferences(body);
         return save(body);
     }
 
     public T update(Long id, T body) {
         findById(id);
         body.setId(id);
+        resolveReferences(body);
         return save(body);
+    }
+
+    /** Replaces id-only references with the stored entities: 404 if one does not exist. */
+    protected void resolveReferences(T body) {
+    }
+
+    protected static <E> E required(JpaRepository<E, Long> references, Long id, String name) {
+        return references.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(name + " " + id + " not found"));
     }
 
     public void delete(Long id) {
