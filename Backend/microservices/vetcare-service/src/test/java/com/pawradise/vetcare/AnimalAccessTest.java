@@ -1,6 +1,7 @@
 package com.pawradise.vetcare;
 
 import com.pawradise.vetcare.entities.Appointment;
+import com.pawradise.vetcare.entities.AppointmentStatus;
 import com.pawradise.vetcare.repositories.AppointmentRepository;
 import com.pawradise.vetcare.services.AnimalAccess;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,17 @@ class AnimalAccessTest {
     }
 
     @Test
+    void bookingAloneGivesNoAccess() {
+        login("bob", "ROLE_USER");
+        Appointment pending = bookedBy("bob");
+        pending.setStatus(AppointmentStatus.SCHEDULED);
+        when(repo.findByAnimalId(10L)).thenReturn(List.of(pending));
+
+        assertThrows(AccessDeniedException.class, () -> access.require(10L));
+        assertDoesNotThrow(() -> access.requireBooker(pending));
+    }
+
+    @Test
     void adminReadsEverything() {
         login("admin", "ROLE_ADMIN");
 
@@ -52,6 +64,7 @@ class AnimalAccessTest {
         Appointment a = new Appointment();
         a.setAnimalId(10L);
         a.setCreatedBy(user);
+        a.setStatus(AppointmentStatus.COMPLETED);
         return a;
     }
 

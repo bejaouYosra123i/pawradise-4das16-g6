@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import com.pawradise.vetcare.services.AnimalAccess;
 import com.pawradise.vetcare.dto.MedicalRecordResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,7 +57,12 @@ public class MedicalRecordController {
     // Called by the Adoption service (REST)
     @Operation(summary = "Get the medical record of an animal (used by other services)")
     @GetMapping("/animals/{animalId}/medical-record")
-    public MedicalRecordResponse byAnimal(@PathVariable Long animalId) {
+    public MedicalRecordResponse byAnimal(@PathVariable Long animalId,
+            @Parameter(hidden = true) @RequestHeader(name = "X-Via-Gateway", required = false) String viaGateway) {
+        // Added by the Gateway. Calls between services do not carry it.
+        if (viaGateway != null) {
+            access.require(animalId);
+        }
         return MedicalRecordResponse.from(service.findByAnimalId(animalId));
     }
 }

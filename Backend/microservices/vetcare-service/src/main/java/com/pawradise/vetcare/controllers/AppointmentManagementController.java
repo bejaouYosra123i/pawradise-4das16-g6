@@ -35,14 +35,14 @@ public class AppointmentManagementController {
     @GetMapping
     public List<AppointmentResponse> list(@RequestParam(required = false) Long animalId,
                                   @RequestParam(required = false) AppointmentStatus status) {
-        return access.visible(service.list(animalId, status), a -> a.getAnimalId()).stream().map(AppointmentResponse::from).toList();
+        return access.ownAppointments(service.list(animalId, status)).stream().map(AppointmentResponse::from).toList();
     }
 
     @Operation(summary = "Get an appointment by id")
     @GetMapping("/{id}")
     public AppointmentResponse get(@PathVariable Long id) {
         var appointment = service.get(id);
-        access.require(appointment.getAnimalId());
+        access.requireBooker(appointment);
         return AppointmentResponse.from(appointment);
     }
 

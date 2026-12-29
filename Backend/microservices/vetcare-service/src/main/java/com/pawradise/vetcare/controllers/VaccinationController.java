@@ -1,5 +1,6 @@
 package com.pawradise.vetcare.controllers;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import com.pawradise.vetcare.services.AnimalAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -60,7 +61,12 @@ public class VaccinationController {
     // Called by the Adoption service (REST)
     @Operation(summary = "Vaccination status of an animal (used by other services)")
     @GetMapping("/animals/{animalId}/vaccination-status")
-    public VaccinationStatusResponse status(@PathVariable Long animalId) {
+    public VaccinationStatusResponse status(@PathVariable Long animalId,
+            @Parameter(hidden = true) @RequestHeader(name = "X-Via-Gateway", required = false) String viaGateway) {
+        // Added by the Gateway. Calls between services do not carry it.
+        if (viaGateway != null) {
+            access.require(animalId);
+        }
         return service.status(animalId);
     }
 }
