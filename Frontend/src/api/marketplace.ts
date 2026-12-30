@@ -64,6 +64,15 @@ export type Payment = { id: number; orderId: number; method: PaymentMethod; stat
 export type Delivery = { id: number; orderId: number; status: DeliveryStatus; priority: DeliveryPriority; trackingNumber: string; address: string };
 export type Coupon = { id: number; code: string; userId: string; candidatureId: string | null; discountPercent: number; used: boolean; expiresAt: string | null; createdAt: string | null };
 export type SellerNotification = { id: number; sellerId: number; productId: number; productName: string; currentStock: number; threshold: number; suggestedRestockQty: number; message: string | null; read: boolean; createdAt: string | null };
+export type ProductRecommendation = { product: Product; score: number; reasons: string[] };
+export type AnimalRecommendation = {
+  animalId: number;
+  detectedSpecies: TargetAnimal | null;
+  allergies: string | null;
+  vaccinationUpToDate: boolean;
+  overdueVaccines: string[];
+  recommendations: ProductRecommendation[];
+};
 
 function query(params: Record<string, string | number | undefined | null>) {
   const search = new URLSearchParams();
@@ -78,6 +87,8 @@ export const marketplaceApi = {
   products: (filters: { categoryId?: number; sellerId?: number; targetAnimal?: string; search?: string }) =>
     get<Product[]>(`${root}/products${query(filters)}`),
   product: (id: number) => get<Product>(`${root}/products/${id}`),
+  recommendations: (animalId: number, targetAnimal?: string) =>
+    get<AnimalRecommendation>(`${root}/products/recommendations/${animalId}${query({ targetAnimal })}`),
   createProduct: (body: ProductInput) => post<Product>(`${root}/products`, body),
   updateProduct: (id: number, body: ProductInput) => put<Product>(`${root}/products/${id}`, body),
   deleteProduct: (id: number) => del<void>(`${root}/products/${id}`),

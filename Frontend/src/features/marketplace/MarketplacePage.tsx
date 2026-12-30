@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, PackageCheck, ShieldCheck, ShoppingBag, ShoppingCart, Store } from 'lucide-react';
+import { ClipboardList, PackageCheck, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Store } from 'lucide-react';
 import { marketplaceApi, type CartItem } from '../../api/marketplace';
 import { useAuth } from '../../auth/AuthProvider';
 import { Toast } from '../../components/ui';
@@ -12,6 +12,7 @@ import { Catalog } from './Catalog';
 import { DeliveryTrackingPage } from './DeliveryTrackingPage';
 import { OrdersPage } from './OrdersPage';
 import { ProductDetail } from './ProductDetail';
+import { RecommendationsPage } from './RecommendationsPage';
 import { SellerDashboard } from './SellerDashboard';
 import './marketplace.css';
 
@@ -72,6 +73,12 @@ export default function MarketplacePage() {
 
           {auth.authenticated && (
             <>
+              {auth.hasRole('BUYER', 'SELLER', 'ADMIN') && (
+                <NavLink to="/boutique/recommandations" className={({ isActive }) => (isActive ? 'active' : '')}>
+                  <Sparkles size={16} />
+                  <span>Recommended</span>
+                </NavLink>
+              )}
               <NavLink to="/boutique/livraison" className={({ isActive }) => (isActive ? 'active' : '')}>
                 <PackageCheck size={16} />
                 <span>Delivery</span>
@@ -119,6 +126,7 @@ export default function MarketplacePage() {
       <Routes>
         <Route index element={<Catalog />} />
         <Route path="produit/:id" element={<ProductDetail />} />
+        <Route path="recommandations" element={<RecommendationsPage />} />
         <Route path="panier" element={<CartPage />} />
         <Route path="commandes" element={<OrdersPage />} />
         <Route path="livraison" element={<DeliveryTrackingPage />} />
