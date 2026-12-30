@@ -57,15 +57,16 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       if (r.status === 403) window.dispatchEvent(new CustomEvent('pawradise-forbidden', { detail: { path } }));
       throw new ApiError(
         r.status,
-        messageOf(data, r.status),
-        r.status === 503 || !!(data as { service?: unknown } | null)?.service || !!(data as { status?: unknown } | null)?.status,
+        r.status === 401 ? 'Sign in required.' : r.status === 403 ? 'Access denied.' :
+          r.status >= 500 ? 'Service unavailable. Please retry.' : messageOf(data, r.status),
+        r.status >= 500,
         data,
       );
     }
     return data as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    throw new ApiError(0, 'Gateway unavailable. Check that the services are running.', true);
+    throw new ApiError(0, 'Service unavailable. Please retry.', true);
   }
 }
 

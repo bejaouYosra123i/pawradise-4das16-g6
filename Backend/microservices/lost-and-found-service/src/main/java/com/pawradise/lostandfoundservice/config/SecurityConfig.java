@@ -46,7 +46,8 @@ public class SecurityConfig {
                         // Public health/docs and uploaded photos (<img> tags cannot send a Bearer header)
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                             .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/uploads/{filename}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reports", "/api/reports/{id:[0-9]+}", "/api/reports/search", "/api/lost-reports", "/api/lost-reports/{id:[0-9]+}", "/api/lost-reports/urgent", "/api/found-reports", "/api/found-reports/{id:[0-9]+}").permitAll()
                         // Use the actual listening port, independent of forwarded headers.
                         .requestMatchers(HttpMethod.GET, "/actuator/prometheus")
                             .access((authentication, context) -> new AuthorizationDecision(

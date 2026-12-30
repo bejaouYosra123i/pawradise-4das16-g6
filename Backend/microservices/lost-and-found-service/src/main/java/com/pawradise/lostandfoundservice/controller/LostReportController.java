@@ -1,5 +1,7 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.security.ReportViews;
+
 import com.pawradise.lostandfoundservice.dto.UrgentLostReport;
 import com.pawradise.lostandfoundservice.entity.LostReport;
 import com.pawradise.lostandfoundservice.service.LostReportService;
@@ -46,8 +48,8 @@ public class LostReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping
-    public List<LostReport> findAll() {
-        return service.findAll();
+    public List<Object> findAll() {
+        return ReportViews.reports(service.findAll());
     }
 
     @Operation(summary = "Consulter un signalement d'animal perdu par identifiant")
@@ -59,8 +61,8 @@ public class LostReportController {
             @ApiResponse(responseCode = "404", description = "Signalement introuvable")
     })
     @GetMapping("/{id}")
-    public LostReport findById(@PathVariable Long id) {
-        return service.findById(id);
+    public Object findById(@PathVariable Long id) {
+        return ReportViews.report(service.findById(id));
     }
 
     @Operation(summary = "Mettre à jour un signalement d'animal perdu")
@@ -97,8 +99,8 @@ public class LostReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping("/urgent")
-    public List<UrgentLostReport> urgent() {
-        return medicalPriorityService.findUrgent();
+    public List<ReportViews.UrgentView> urgent() {
+        return medicalPriorityService.findUrgent().stream().map(ReportViews::urgent).toList();
     }
 
     @Operation(summary = "Supprimer un signalement d'animal perdu (ADMIN uniquement)")

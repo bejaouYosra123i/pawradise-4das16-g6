@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@org.springframework.transaction.annotation.Transactional
 class UploadControllerTest {
 
     @TempDir
@@ -37,6 +38,16 @@ class UploadControllerTest {
 
     @Autowired
     private UploadController controller;
+
+    @Autowired
+    private com.pawradise.lostandfoundservice.repository.ReportRepository reports;
+
+    private void publish(String filename) {
+        var report = new com.pawradise.lostandfoundservice.entity.FoundReport();
+        report.setAnimalType("Dog");
+        report.setPhotoUrl("/api/lost-found/api/uploads/" + filename);
+        reports.saveAndFlush(report);
+    }
 
     @BeforeEach
     void cleanUploadDir() throws Exception {
@@ -62,6 +73,7 @@ class UploadControllerTest {
     void validImageReturns200WithContentTypeAndCacheControl() throws Exception {
         byte[] bytes = new byte[] {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
         Files.write(uploadDir.resolve("0123456789abcdef0123456789abcdef.png"), bytes);
+        publish("0123456789abcdef0123456789abcdef.png");
 
         mockMvc.perform(get("/api/uploads/0123456789abcdef0123456789abcdef.png"))
                 .andExpect(status().isOk())
@@ -75,6 +87,8 @@ class UploadControllerTest {
     void jpegAndWebpExtensionsMapToTheirContentTypes() throws Exception {
         Files.write(uploadDir.resolve("0123456789abcdef0123456789abcdef.jpeg"), new byte[] {1});
         Files.write(uploadDir.resolve("0123456789abcdef0123456789abcdef.webp"), new byte[] {2});
+        publish("0123456789abcdef0123456789abcdef.jpeg");
+        publish("0123456789abcdef0123456789abcdef.webp");
 
         mockMvc.perform(get("/api/uploads/0123456789abcdef0123456789abcdef.jpeg"))
                 .andExpect(status().isOk())
@@ -82,6 +96,12 @@ class UploadControllerTest {
         mockMvc.perform(get("/api/uploads/0123456789abcdef0123456789abcdef.webp"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/webp"));
+    }
+
+    @Test
+    void unpublishedPhotoIsNotPublic() throws Exception {
+        Files.write(uploadDir.resolve("unpublished.png"), new byte[] {1});
+        mockMvc.perform(get("/api/uploads/unpublished.png")).andExpect(status().isNotFound());
     }
 
     @Test

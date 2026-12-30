@@ -135,6 +135,22 @@ class SecurityConfigTest {
     }
 
     @Test
+    void allowsPublicReportsButProtectsCaseActions() {
+        for (String path : new String[]{"/lost-found/api/reports", "/lost-found/api/reports/search",
+                "/lost-found/api/reports/1", "/lost-found/api/lost-reports/urgent",
+                "/lost-found/api/found-reports/1"}) {
+            webTestClient.get().uri(path).exchange().expectStatus().isNotFound();
+        }
+        for (String path : new String[]{"/lost-found/api/reports/nearby",
+                "/lost-found/api/reports/1/claims", "/lost-found/api/reports/1/sightings",
+                "/lost-found/api/uploads/private/owner/file.jpg"}) {
+            webTestClient.get().uri(path).exchange().expectStatus().isUnauthorized();
+        }
+        webTestClient.post().uri("/lost-found/api/lost-reports").exchange().expectStatus().isUnauthorized();
+        webTestClient.post().uri("/lost-found/api/reports/1/claims").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void allowsLostFoundOpenApiWithoutJwt() {
         webTestClient.get()
                 .uri("/lost-found/v3/api-docs")
