@@ -1,5 +1,7 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.security.ReportViews;
+
 import com.pawradise.lostandfoundservice.dto.AdoptionTransferResult;
 import com.pawradise.lostandfoundservice.entity.FoundReport;
 import com.pawradise.lostandfoundservice.service.AdoptionTransferService;
@@ -46,8 +48,8 @@ public class FoundReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping
-    public List<FoundReport> findAll() {
-        return service.findAll();
+    public List<Object> findAll() {
+        return ReportViews.reports(service.findAll());
     }
 
     @Operation(summary = "Consulter un signalement d'animal trouvé par identifiant")
@@ -59,8 +61,8 @@ public class FoundReportController {
             @ApiResponse(responseCode = "404", description = "Signalement introuvable")
     })
     @GetMapping("/{id}")
-    public FoundReport findById(@PathVariable Long id) {
-        return service.findById(id);
+    public Object findById(@PathVariable Long id) {
+        return ReportViews.report(service.findById(id));
     }
 
     @Operation(summary = "Mettre à jour un signalement d'animal trouvé")

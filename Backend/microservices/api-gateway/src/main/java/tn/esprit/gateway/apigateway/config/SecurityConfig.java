@@ -18,7 +18,8 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/lost-found/api/uploads/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/lost-found/api/uploads/{filename}").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/lost-found/api/reports", "/lost-found/api/reports/{id:[0-9]+}", "/lost-found/api/reports/search", "/lost-found/api/lost-reports", "/lost-found/api/lost-reports/{id:[0-9]+}", "/lost-found/api/lost-reports/urgent", "/lost-found/api/found-reports", "/lost-found/api/found-reports/{id:[0-9]+}").permitAll()
                         .pathMatchers(
                                 HttpMethod.GET,
                                 "/swagger-ui.html",

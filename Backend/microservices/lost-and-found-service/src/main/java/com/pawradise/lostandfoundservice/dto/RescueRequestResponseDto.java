@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record RescueRequestResponseDto(
         Long id,
         Long animalId,
+        Long sourceReportId,
         String animalType,
         String description,
         String urgencyLevel,

@@ -46,11 +46,119 @@ class LostAndFoundSecurityTest {
     }
 
     @Test
+    void userCannotPerformStaffActions() throws Exception {
+        var user = SecurityMockMvcRequestPostProcessors.authentication(auth("person", "test", "USER"));
+        for (String path : List.of("/api/claims/1/accept", "/api/claims/1/reject",
+                "/api/matches/1/confirm", "/api/matches/1/reject", "/api/reports/1/handover")) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).with(user))
+                    .andExpect(status().isForbidden());
+        }
+        for (String path : List.of("/api/claims/1/verify", "/api/found-reports/1/transfer-to-adoption")) {
+            mockMvc.perform(post(path).with(user)).andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void subjectControlsOwnershipAndOnlyBusinessActionsCanCompleteRecovery() throws Exception {
+        var owner = SecurityMockMvcRequestPostProcessors.authentication(auth("person", "test", "USER"));
+        var other = SecurityMockMvcRequestPostProcessors.authentication(auth("other", "other", "USER"));
+        String body = """
+                {"animalType":"Dog","reporterId":"other","adoptionListingId":987,"status":"CLAIMED"}
+                """;
+        String response = mockMvc.perform(post("/api/found-reports").with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.reporterId").value("person"))
+                .andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.inAdoption").value(false))
+                .andReturn().getResponse().getContentAsString();
+        long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response).get("id").asLong();
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/found-reports/" + id)
+                .with(other).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        String path = "/api/reports/" + id + "/status";
+        for (String state : List.of("MATCHED", "CLAIMED", "RECOVERED")) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).with(owner)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + state + "\"}"))
+                    .andExpect(status().isConflict());
+        }
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path).with(owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CLOSED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.closureReason").value("MANUAL"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void claimsAndEvidenceArePrivateAndUseAuthenticatedIdentity() throws Exception {
+        var person = SecurityMockMvcRequestPostProcessors.authentication(auth("subject", "person", "USER"));
+        var stranger = SecurityMockMvcRequestPostProcessors.authentication(auth("other", "other", "USER"));
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var report = mockMvc.perform(post("/api/found-reports").with(stranger)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"animalType\":\"Cat\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        String base = "/api/reports/" + mapper.readTree(report.getContentAsString()).get("id").asLong();
+        var claim = mockMvc.perform(post(base + "/claims").with(person).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"claimantId":"other","evidences":[{"type":"PHOTO","fileUrl":"proof.jpg"}]}
+                        """)).andExpect(status().isCreated()).andExpect(jsonPath("$.claimantId").value("subject"))
+                .andReturn().getResponse();
+        var row = mapper.readTree(claim.getContentAsString());
+        mockMvc.perform(get(base + "/claims").with(stranger)).andExpect(jsonPath("$").isEmpty());
+        mockMvc.perform(get("/api/claims/" + row.get("id")).with(stranger)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/evidences/" + row.at("/evidences/0/id")).with(stranger)).andExpect(status().isForbidden());
+        mockMvc.perform(post(base + "/sightings").with(person).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"observerId":"other","latitude":36.8,"longitude":10.1,"evidences":[{"type":"PHOTO","fileUrl":"cat.jpg"}]}
+                        """)).andExpect(status().isCreated()).andExpect(jsonPath("$.observerId").value("subject"))
+                .andExpect(jsonPath("$.evidences[0].fileUrl").value("cat.jpg"));
+    }
+
+    @Test
     void noTokenIsRejectedWithJson401() throws Exception {
-        mockMvc.perform(get("/api/lost-reports"))
+        mockMvc.perform(post("/api/lost-reports"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void guestsCanBrowseOnlyPublicReportFields() throws Exception {
+        var owner = SecurityMockMvcRequestPostProcessors.authentication(auth("owner", "owner", "USER"));
+        String response = mockMvc.perform(post("/api/lost-reports").with(owner)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"animalType":"Dog","city":"Tunis","latitude":36.8,"longitude":10.1,
+                     "distinctiveMarks":"secret","description":"private contact","animalId":42}
+                    """)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response).get("id").asLong();
+        for (String path : List.of("/api/reports", "/api/reports/search?city=Tunis", "/api/lost-reports")) {
+            mockMvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].city").value("Tunis"))
+                    .andExpect(jsonPath("$[0].reporterId").doesNotExist())
+                    .andExpect(jsonPath("$[0].latitude").doesNotExist())
+                    .andExpect(jsonPath("$[0].longitude").doesNotExist())
+                    .andExpect(jsonPath("$[0].distinctiveMarks").doesNotExist())
+                    .andExpect(jsonPath("$[0].description").doesNotExist())
+                    .andExpect(jsonPath("$[0].animalId").doesNotExist());
+        }
+        var stranger = SecurityMockMvcRequestPostProcessors.authentication(auth("stranger", "stranger", "USER"));
+        mockMvc.perform(get("/api/reports/" + id).with(stranger)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.reporterId").doesNotExist())
+                .andExpect(jsonPath("$.latitude").doesNotExist())
+                .andExpect(jsonPath("$.distinctiveMarks").doesNotExist());
+        mockMvc.perform(get("/api/reports/" + id).with(owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporterId").value("owner"));
+        mockMvc.perform(get("/api/reports/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporterId").doesNotExist())
+                .andExpect(jsonPath("$.latitude").doesNotExist());
+        mockMvc.perform(get("/api/lost-reports/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.closureNote").doesNotExist());
+        mockMvc.perform(get("/api/reports/nearby").param("lat", "36.8").param("lng", "10.1"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/reports/" + id + "/sightings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/reports/" + id + "/claims")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reports/" + id + "/sightings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reports/" + id + "/claims")).andExpect(status().isUnauthorized());
     }
 
     @Test

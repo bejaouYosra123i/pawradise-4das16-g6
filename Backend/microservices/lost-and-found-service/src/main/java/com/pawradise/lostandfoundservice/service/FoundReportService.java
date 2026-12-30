@@ -39,6 +39,7 @@ public class FoundReportService {
 
     @Transactional
     public FoundReport create(FoundReport report) {
+        CaseAccess.initialize(report);
         validate(report);
         report.setId(null);
         report.setStatus(null);
@@ -65,8 +66,14 @@ public class FoundReportService {
     @Transactional
     public FoundReport update(Long id, FoundReport data) {
         FoundReport existing = findById(id);
+        CaseAccess.manage(existing);
         validate(data);
         existing.setFoundDate(data.getFoundDate());
+        if (existing.getAnimalId() != null && Boolean.TRUE.equals(existing.getRescueReferralSent())
+                && !java.util.Objects.equals(existing.getAnimalId(), data.getAnimalId())) {
+            throw new IllegalStateException("Cannot change the animal linked to a rescue referral");
+        }
+        existing.setAnimalId(data.getAnimalId());
         existing.setInjured(data.getInjured() != null ? data.getInjured() : false);
         existing.setAnimalType(data.getAnimalType());
         existing.setBreed(data.getBreed());
@@ -91,6 +98,7 @@ public class FoundReportService {
     @Transactional
     public FoundReport requestRescue(Long id) {
         FoundReport report = findById(id);
+        CaseAccess.manage(report);
         report.requestRescue();
         FoundReport saved = repository.save(report);
 

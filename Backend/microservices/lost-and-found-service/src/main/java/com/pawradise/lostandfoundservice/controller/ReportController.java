@@ -1,5 +1,6 @@
 package com.pawradise.lostandfoundservice.controller;
 
+import com.pawradise.lostandfoundservice.security.ReportViews;
 import com.pawradise.lostandfoundservice.dto.HandoverResult;
 import com.pawradise.lostandfoundservice.dto.NearbyReport;
 import com.pawradise.lostandfoundservice.entity.Report;
@@ -42,8 +43,8 @@ public class ReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping
-    public List<Report> findAll() {
-        return service.findAll();
+    public List<Object> findAll() {
+        return ReportViews.reports(service.findAll());
     }
 
     // GET /api/reports/search?type=LOST&animalType=dog&color=black&city=tunis&status=OPEN -> 200, 400
@@ -55,14 +56,14 @@ public class ReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping("/search")
-    public List<Report> search(@RequestParam(required = false) String type,
+    public List<Object> search(@RequestParam(required = false) String type,
                                @RequestParam(required = false) String animalType,
                                @RequestParam(required = false) String breed,
                                @RequestParam(required = false) String color,
                                @RequestParam(required = false) String size,
                                @RequestParam(required = false) String city,
                                @RequestParam(required = false) String status) {
-        return service.search(type, animalType, breed, color, size, city, status);
+        return ReportViews.reports(service.search(type, animalType, breed, color, size, city, status));
     }
 
     // GET /api/reports/nearby?lat=36.8&lng=10.18&radiusKm=5&type=FOUND -> 200, 400
@@ -74,11 +75,11 @@ public class ReportController {
             @ApiResponse(responseCode = "403", description = "Rôle USER ou ADMIN requis")
     })
     @GetMapping("/nearby")
-    public List<NearbyReport> nearby(@RequestParam(required = false) Double lat,
+    public List<ReportViews.NearbyView> nearby(@RequestParam(required = false) Double lat,
                                      @RequestParam(required = false) Double lng,
                                      @RequestParam(required = false) Double radiusKm,
                                      @RequestParam(required = false) String type) {
-        return service.nearby(lat, lng, radiusKm, type);
+        return service.nearby(lat, lng, radiusKm, type).stream().map(ReportViews::nearby).toList();
     }
 
     @Operation(summary = "Consulter un signalement par identifiant")
@@ -90,8 +91,8 @@ public class ReportController {
             @ApiResponse(responseCode = "404", description = "Signalement introuvable")
     })
     @GetMapping("/{id}")
-    public Report findById(@PathVariable Long id) {
-        return service.findById(id);
+    public Object findById(@PathVariable Long id) {
+        return ReportViews.report(service.findById(id));
     }
 
     // PUT /api/reports/{id}/status  body: {"status":"RECOVERED"} -> 200, 400, 404, 409

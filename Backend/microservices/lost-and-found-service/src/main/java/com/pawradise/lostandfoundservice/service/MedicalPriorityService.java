@@ -39,6 +39,9 @@ public class MedicalPriorityService {
 
     @Transactional
     public LostReport evaluate(LostReport report) {
+        report.setMedicalAlert(null);
+        report.setCriticalWindowHours(null);
+        report.setMedicalDeadline(null);
         if (report.getAnimalId() == null) {
             report.setMedicalCheck(MedicalCheck.NOT_IDENTIFIED);
             report.setMedicalPriority(false);
@@ -93,6 +96,7 @@ public class MedicalPriorityService {
     public LostReport runCheck(Long id) {
         LostReport report = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("LostReport " + id + " not found"));
+        CaseAccess.owner(report.getReporterId());
         if (report.isFinished()) {
             throw new IllegalStateException("Report " + id + " is already " + report.getStatus());
         }

@@ -10,6 +10,7 @@ import com.pawradise.animal_rescue_service.enums.RequestStatus;
 import com.pawradise.animal_rescue_service.enums.ResourceStatus;
 import com.pawradise.animal_rescue_service.enums.UrgencyLevel;
 import com.pawradise.animal_rescue_service.messaging.event.AdoptionCompletedEvent;
+import com.pawradise.animal_rescue_service.messaging.event.HotzoneAlertEvent;
 import com.pawradise.animal_rescue_service.messaging.event.RescueReferralRequestedEvent;
 import com.pawradise.animal_rescue_service.repository.ProcessedAsyncEventRepository;
 import com.pawradise.animal_rescue_service.repository.RescueMissionRepository;
@@ -119,6 +120,30 @@ public class AsyncRescueEventService {
      * Traite les signalements d'animaux blessés émis par Lost & Found,
      * détecte les doublons, qualifie l'urgence et pré-crée une mission PROPOSED si CRITICAL.
      */
+    // A cluster requests triage. It is not evidence of injury or a completed mission.
+    @Transactional
+    public void handleHotzone(HotzoneAlertEvent alert) {
+        if (alert == null || alert.lostReportId() == null || alert.lastSeenAt() == null
+                || alert.centroidLatitude() == null || alert.centroidLongitude() == null
+                || !hasText(alert.animalType())) return;
+        String key = "HOTZONE:" + alert.lostReportId() + ":" + alert.lastSeenAt();
+        if (processedEventRepository.existsByEventKey(key)) return;
+        if (!requestRepository.existsBySourceReportIdAndStatusIn(alert.lostReportId(), ACTIVE_REQUEST_STATUSES)) {
+            RescueRequest request = new RescueRequest();
+            request.setSourceReportId(alert.lostReportId());
+            request.setAnimalType(alert.animalType());
+            request.setReporterName("Lost & Found");
+            request.setPhotoUrl(alert.photoUrl());
+            request.setLocationAddress(alert.centroidLatitude() + ", " + alert.centroidLongitude());
+            request.setDescription("Lost animal #" + alert.lostReportId() + ": " + alert.sightingsCount()
+                    + " sightings within " + alert.radiusKm() + " km, last seen " + alert.lastSeenAt());
+            request.setUrgencyLevel(alert.medicalPriority() ? UrgencyLevel.HIGH : UrgencyLevel.MEDIUM);
+            request.setStatus(RequestStatus.PENDING);
+            requestRepository.save(request);
+        }
+        processedEventRepository.save(new ProcessedAsyncEvent(key, "LOST_PET_HOTZONE"));
+    }
+
     @Transactional
     public void handleRescueReferralRequested(RescueReferralRequestedEvent event) {
         if (event == null || !hasText(event.animalType())) {
@@ -151,6 +176,7 @@ public class AsyncRescueEventService {
 
         RescueRequest request = new RescueRequest();
         request.setSourceReportId(event.reportId());
+        request.setAnimalId(event.animalId());
         request.setAnimalType(event.animalType().trim());
         request.setReporterName(hasText(event.reporterName()) ? event.reporterName().trim() : "Signalement Lost & Found");
         request.setReporterPhone(event.reporterPhone());

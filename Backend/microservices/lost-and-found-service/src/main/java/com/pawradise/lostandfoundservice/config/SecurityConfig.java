@@ -46,14 +46,21 @@ public class SecurityConfig {
                         // Public health/docs and uploaded photos (<img> tags cannot send a Bearer header)
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                             .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/uploads/{filename}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reports", "/api/reports/{id:[0-9]+}", "/api/reports/search", "/api/lost-reports", "/api/lost-reports/{id:[0-9]+}", "/api/lost-reports/urgent", "/api/found-reports", "/api/found-reports/{id:[0-9]+}").permitAll()
                         // Use the actual listening port, independent of forwarded headers.
                         .requestMatchers(HttpMethod.GET, "/actuator/prometheus")
                             .access((authentication, context) -> new AuthorizationDecision(
                                     context.getRequest().getLocalPort() == environment.getProperty(
                                             "local.management.port", Integer.class, -1)))
                         .requestMatchers("/actuator/**").denyAll()
-                        // Only administrators may delete lost/found reports
+                        // Decisions affecting another user or a downstream staff operation.
+                        .requestMatchers(HttpMethod.POST, "/api/claims/*/verify",
+                                "/api/found-reports/*/transfer-to-adoption").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/claims/*/accept", "/api/claims/*/reject",
+                                "/api/matches/*/confirm", "/api/matches/*/reject", "/api/reports/*/handover")
+                            .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/matches/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/lost-reports/**", "/api/found-reports/**")
                             .hasRole("ADMIN")
                         .anyRequest().hasAnyRole("USER", "ADMIN"))

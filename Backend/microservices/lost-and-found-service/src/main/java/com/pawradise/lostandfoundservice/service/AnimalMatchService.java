@@ -75,8 +75,8 @@ public class AnimalMatchService {
         AnimalMatch match = findById(id);
         LostReport lost = match.getLostReport();
         FoundReport found = match.getFoundReport();
-        if (lost.isFinished() || found.isFinished()) {
-            throw new IllegalStateException("One of the reports is already closed or recovered");
+        if (lost.getStatus() != CaseStatus.OPEN || found.getStatus() != CaseStatus.OPEN || found.isInAdoption()) {
+            throw new IllegalStateException("Both reports must be open and unlisted");
         }
         match.confirm();
         if (lost.getStatus() == CaseStatus.OPEN) lost.setStatus(CaseStatus.MATCHED);
@@ -98,7 +98,9 @@ public class AnimalMatchService {
 
     @Transactional
     public void delete(Long id) {
-        matches.delete(findById(id));
+        var match = findById(id);
+        if (match.getStatus() == MatchStatus.CONFIRMED) throw new IllegalStateException("Confirmed match is case history");
+        matches.delete(match);
     }
 
     // ------------------------------------------------------------------
